@@ -15,7 +15,7 @@
 | **Person D** | `ui/`, `n8n/` | **Not Started** | Can begin immediately with `ui/mock_api.py` against `docs/API_CONTRACTS.md` |
 
 - **Active Git Branch:** `a-data`
-- **Person A Handoff Commit Hash:** `Pending commit — to be recorded after Phase 5 commit`
+- **Person A Handoff Commit Hash:** `0800320db4cf03e9420bd7781777983d073f894b`
 
 ---
 
