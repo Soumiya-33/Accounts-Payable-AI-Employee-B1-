@@ -221,3 +221,36 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==========================================
+# Accounts Payable AI Employee - Project
+# ==========================================
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Generated database files
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Generated extraction cache
+data/cache/
+
+# Application logs
+logs/
+*.log
+
+# Temporary processing files
+temp/
+tmp/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local IDE configuration
+.idea/
