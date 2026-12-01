@@ -1,0 +1,2145 @@
+{
+  "invoice_0001.pdf": {
+    "invoice_id": "INV-DEMO-0001",
+    "file_name": "invoice_0001.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0001",
+      "file_name": "invoice_0001.pdf",
+      "vendor_name": "Kaveri Industrial Components Pvt Ltd",
+      "vendor_gstin": "29AXIHH2181SSZ2",
+      "invoice_number": "KIC/2026/1001",
+      "invoice_date": "2026-10-08",
+      "due_date": "2026-11-07",
+      "po_number": "PO-2026-0001",
+      "line_items": [
+        {
+          "description": "Industrial Bearing 6205-2RS",
+          "quantity": "50",
+          "unit_price": "320.00",
+          "tax_rate": "18.00",
+          "line_total": "16000.00"
+        }
+      ],
+      "subtotal": "16000.00",
+      "tax_amount": "2880.00",
+      "total": "18880.00",
+      "bank_account_last4": "1488",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KIC/2026/1001",
+        "vendor_gstin": "GSTIN: 29AXIHH2181SSZ2",
+        "po_number": "PO Number: PO-2026-0001",
+        "total": "Total: INR 18880.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0002.pdf": {
+    "invoice_id": "INV-DEMO-0002",
+    "file_name": "invoice_0002.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0002",
+      "file_name": "invoice_0002.pdf",
+      "vendor_name": "Narmada Precision Fasteners LLP",
+      "vendor_gstin": "29GHQTA8386HTZH",
+      "invoice_number": "NPF/2026/1002",
+      "invoice_date": "2026-10-09",
+      "due_date": "2026-11-23",
+      "po_number": "PO-2026-0002",
+      "line_items": [
+        {
+          "description": "Corrugated Shipping Carton 18x14x12",
+          "quantity": "10",
+          "unit_price": "85.00",
+          "tax_rate": "28.00",
+          "line_total": "850.00"
+        }
+      ],
+      "subtotal": "850.00",
+      "tax_amount": "238.00",
+      "total": "1088.00",
+      "bank_account_last4": "1106",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: NPF/2026/1002",
+        "vendor_gstin": "GSTIN: 29GHQTA8386HTZH",
+        "po_number": "PO Number: PO-2026-0002",
+        "total": "Total: INR 1088.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0003.pdf": {
+    "invoice_id": "INV-DEMO-0003",
+    "file_name": "invoice_0003.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0003",
+      "file_name": "invoice_0003.pdf",
+      "vendor_name": "Deccan Polymer Works",
+      "vendor_gstin": "07WNKIE3511M7ZM",
+      "invoice_number": "DPW/2026/1003",
+      "invoice_date": "2026-10-10",
+      "due_date": "2026-12-09",
+      "po_number": "PO-2026-0003",
+      "line_items": [
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "50",
+          "unit_price": "1650.00",
+          "tax_rate": "5.00",
+          "line_total": "82500.00"
+        },
+        {
+          "description": "Steel Flanged Coupling 50mm",
+          "quantity": "25",
+          "unit_price": "1250.00",
+          "tax_rate": "12.00",
+          "line_total": "31250.00"
+        }
+      ],
+      "subtotal": "113750.00",
+      "tax_amount": "7875.00",
+      "total": "121625.00",
+      "bank_account_last4": "6635",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: DPW/2026/1003",
+        "vendor_gstin": "GSTIN: 07WNKIE3511M7ZM",
+        "po_number": "PO Number: PO-2026-0003",
+        "total": "Total: INR 121625.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0004.pdf": {
+    "invoice_id": "INV-DEMO-0004",
+    "file_name": "invoice_0004.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0004",
+      "file_name": "invoice_0004.pdf",
+      "vendor_name": "Vindhya Packaging Solutions",
+      "vendor_gstin": "24ZBXOR1618JOZC",
+      "invoice_number": "VPS/2026/1004",
+      "invoice_date": "2026-10-11",
+      "due_date": "2026-11-10",
+      "po_number": "PO-2026-0004",
+      "line_items": [
+        {
+          "description": "Steel Flanged Coupling 50mm",
+          "quantity": "40",
+          "unit_price": "1250.00",
+          "tax_rate": "12.00",
+          "line_total": "50000.00"
+        }
+      ],
+      "subtotal": "50000.00",
+      "tax_amount": "6000.00",
+      "total": "56000.00",
+      "bank_account_last4": "2139",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: VPS/2026/1004",
+        "vendor_gstin": "GSTIN: 24ZBXOR1618JOZC",
+        "po_number": "PO Number: PO-2026-0004",
+        "total": "Total: INR 56000.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0005.pdf": {
+    "invoice_id": "INV-DEMO-0005",
+    "file_name": "invoice_0005.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0005",
+      "file_name": "invoice_0005.pdf",
+      "vendor_name": "Sahyadri Electrical Systems",
+      "vendor_gstin": "27VHYJC3164OOZA",
+      "invoice_number": "SES/2026/1005",
+      "invoice_date": "2026-10-12",
+      "due_date": "2026-11-26",
+      "po_number": "PO-2026-0005",
+      "line_items": [
+        {
+          "description": "Hydraulic Hose Assembly 1/2 inch",
+          "quantity": "120",
+          "unit_price": "1000.00",
+          "tax_rate": "18.00",
+          "line_total": "120000.00"
+        }
+      ],
+      "subtotal": "120000.00",
+      "tax_amount": "21600.00",
+      "total": "141600.00",
+      "bank_account_last4": "7065",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SES/2026/1005",
+        "vendor_gstin": "GSTIN: 27VHYJC3164OOZA",
+        "po_number": "PO Number: PO-2026-0005",
+        "total": "Total: INR 141600.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0006.pdf": {
+    "invoice_id": "INV-DEMO-0006",
+    "file_name": "invoice_0006.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0006",
+      "file_name": "invoice_0006.pdf",
+      "vendor_name": "Godavari Metal Craft Industries",
+      "vendor_gstin": "06GVIWV1928XGZA",
+      "invoice_number": "GMC/2026/1006",
+      "invoice_date": "2026-10-13",
+      "due_date": "2026-12-12",
+      "po_number": "PO-2026-0006",
+      "line_items": [
+        {
+          "description": "Safety Helmet HDPE Class-E",
+          "quantity": "10",
+          "unit_price": "240.00",
+          "tax_rate": "28.00",
+          "line_total": "2400.00"
+        }
+      ],
+      "subtotal": "2400.00",
+      "tax_amount": "672.00",
+      "total": "3072.00",
+      "bank_account_last4": "8573",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: GMC/2026/1006",
+        "vendor_gstin": "GSTIN: 06GVIWV1928XGZA",
+        "po_number": "PO Number: PO-2026-0006",
+        "total": "Total: INR 3072.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0007.pdf": {
+    "invoice_id": "INV-DEMO-0007",
+    "file_name": "invoice_0007.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0007",
+      "file_name": "invoice_0007.pdf",
+      "vendor_name": "Chambal Logistics Supplies",
+      "vendor_gstin": "09IUWRH5030ZLZP",
+      "invoice_number": "CLS/2026/1007",
+      "invoice_date": "2026-10-14",
+      "due_date": "2026-11-13",
+      "po_number": "PO-2026-0007",
+      "line_items": [
+        {
+          "description": "Thermal Barcode Label Roll (1000 pcs)",
+          "quantity": "10",
+          "unit_price": "310.00",
+          "tax_rate": "5.00",
+          "line_total": "3100.00"
+        },
+        {
+          "description": "Stainless Steel Valve DN25",
+          "quantity": "25",
+          "unit_price": "2200.00",
+          "tax_rate": "12.00",
+          "line_total": "55000.00"
+        }
+      ],
+      "subtotal": "58100.00",
+      "tax_amount": "6755.00",
+      "total": "64855.00",
+      "bank_account_last4": "5386",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: CLS/2026/1007",
+        "vendor_gstin": "GSTIN: 09IUWRH5030ZLZP",
+        "po_number": "PO Number: PO-2026-0007",
+        "total": "Total: INR 64855.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0008.pdf": {
+    "invoice_id": "INV-DEMO-0008",
+    "file_name": "invoice_0008.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0008",
+      "file_name": "invoice_0008.pdf",
+      "vendor_name": "Aravalli Safety Equipment Co",
+      "vendor_gstin": "29GSWKG7672I9ZF",
+      "invoice_number": "ASE/2026/1008",
+      "invoice_date": "2026-10-15",
+      "due_date": "2026-11-29",
+      "po_number": "PO-2026-0008",
+      "line_items": [
+        {
+          "description": "Stainless Steel Valve DN25",
+          "quantity": "25",
+          "unit_price": "2200.00",
+          "tax_rate": "12.00",
+          "line_total": "55000.00"
+        }
+      ],
+      "subtotal": "55000.00",
+      "tax_amount": "6600.00",
+      "total": "61600.00",
+      "bank_account_last4": "9830",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: ASE/2026/1008",
+        "vendor_gstin": "GSTIN: 29GSWKG7672I9ZF",
+        "po_number": "PO Number: PO-2026-0008",
+        "total": "Total: INR 61600.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0009.pdf": {
+    "invoice_id": "INV-DEMO-0009",
+    "file_name": "invoice_0009.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0009",
+      "file_name": "invoice_0009.pdf",
+      "vendor_name": "Satpura Office Automation",
+      "vendor_gstin": "24XSNSM5328P6Z3",
+      "invoice_number": "SOA/2026/1009",
+      "invoice_date": "2026-10-16",
+      "due_date": "2026-12-15",
+      "po_number": "PO-2026-0009",
+      "line_items": [
+        {
+          "description": "A4 Copier Paper 80GSM (Ream)",
+          "quantity": "20",
+          "unit_price": "260.00",
+          "tax_rate": "18.00",
+          "line_total": "5200.00"
+        }
+      ],
+      "subtotal": "5200.00",
+      "tax_amount": "936.00",
+      "total": "6136.00",
+      "bank_account_last4": "2796",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SOA/2026/1009",
+        "vendor_gstin": "GSTIN: 24XSNSM5328P6Z3",
+        "po_number": "PO Number: PO-2026-0009",
+        "total": "Total: INR 6136.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0010.pdf": {
+    "invoice_id": "INV-DEMO-0010",
+    "file_name": "invoice_0010.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0010",
+      "file_name": "invoice_0010.pdf",
+      "vendor_name": "Tungabhadra Paper Mills",
+      "vendor_gstin": "07UFZVN9166TUZX",
+      "invoice_number": "TPM/2026/1010",
+      "invoice_date": "2026-10-17",
+      "due_date": "2026-11-16",
+      "po_number": "PO-2026-0010",
+      "line_items": [
+        {
+          "description": "MS Hex Bolt M12x50 (Box of 100)",
+          "quantity": "150",
+          "unit_price": "1600.00",
+          "tax_rate": "28.00",
+          "line_total": "240000.00"
+        }
+      ],
+      "subtotal": "240000.00",
+      "tax_amount": "67200.00",
+      "total": "307200.00",
+      "bank_account_last4": "5119",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: TPM/2026/1010",
+        "vendor_gstin": "GSTIN: 07UFZVN9166TUZX",
+        "po_number": "PO Number: PO-2026-0010",
+        "total": "Total: INR 307200.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0011.pdf": {
+    "invoice_id": "INV-DEMO-0011",
+    "file_name": "invoice_0011.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0011",
+      "file_name": "invoice_0011.pdf",
+      "vendor_name": "Kaveri Industrial Components Pvt Ltd",
+      "vendor_gstin": "29AXIHH2181SSZ2",
+      "invoice_number": "KIC/2026/1011",
+      "invoice_date": "2026-10-18",
+      "due_date": "2026-11-17",
+      "po_number": "PO-2026-0011",
+      "line_items": [
+        {
+          "description": "Industrial Bearing 6205-2RS",
+          "quantity": "10",
+          "unit_price": "320.00",
+          "tax_rate": "5.00",
+          "line_total": "3200.00"
+        }
+      ],
+      "subtotal": "3200.00",
+      "tax_amount": "160.00",
+      "total": "3360.00",
+      "bank_account_last4": "1488",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KIC/2026/1011",
+        "vendor_gstin": "GSTIN: 29AXIHH2181SSZ2",
+        "po_number": "PO Number: PO-2026-0011",
+        "total": "Total: INR 3360.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0012.pdf": {
+    "invoice_id": "INV-DEMO-0012",
+    "file_name": "invoice_0012.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0012",
+      "file_name": "invoice_0012.pdf",
+      "vendor_name": "Narmada Precision Fasteners LLP",
+      "vendor_gstin": "29GHQTA8386HTZH",
+      "invoice_number": "NPF/2026/1012",
+      "invoice_date": "2026-10-19",
+      "due_date": "2026-12-03",
+      "po_number": "PO-2026-0012",
+      "line_items": [
+        {
+          "description": "Corrugated Shipping Carton 18x14x12",
+          "quantity": "20",
+          "unit_price": "85.00",
+          "tax_rate": "12.00",
+          "line_total": "1700.00"
+        },
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "50",
+          "unit_price": "1650.00",
+          "tax_rate": "18.00",
+          "line_total": "82500.00"
+        }
+      ],
+      "subtotal": "84200.00",
+      "tax_amount": "15054.00",
+      "total": "99254.00",
+      "bank_account_last4": "1106",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: NPF/2026/1012",
+        "vendor_gstin": "GSTIN: 29GHQTA8386HTZH",
+        "po_number": "PO Number: PO-2026-0012",
+        "total": "Total: INR 99254.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0013.pdf": {
+    "invoice_id": "INV-DEMO-0013",
+    "file_name": "invoice_0013.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0013",
+      "file_name": "invoice_0013.pdf",
+      "vendor_name": "Deccan Polymer Works",
+      "vendor_gstin": "07WNKIE3511M7ZM",
+      "invoice_number": "DPW/2026/1013",
+      "invoice_date": "2026-10-20",
+      "due_date": "2026-12-19",
+      "po_number": "PO-2026-0013",
+      "line_items": [
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "10",
+          "unit_price": "1650.00",
+          "tax_rate": "18.00",
+          "line_total": "16500.00"
+        }
+      ],
+      "subtotal": "16500.00",
+      "tax_amount": "2970.00",
+      "total": "19470.00",
+      "bank_account_last4": "6635",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: DPW/2026/1013",
+        "vendor_gstin": "GSTIN: 07WNKIE3511M7ZM",
+        "po_number": "PO Number: PO-2026-0013",
+        "total": "Total: INR 19470.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0014.pdf": {
+    "invoice_id": "INV-DEMO-0014",
+    "file_name": "invoice_0014.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0014",
+      "file_name": "invoice_0014.pdf",
+      "vendor_name": "Vindhya Packaging Solutions",
+      "vendor_gstin": "24ZBXOR1618JOZC",
+      "invoice_number": "VPS/2026/1014",
+      "invoice_date": "2026-10-21",
+      "due_date": "2026-11-20",
+      "po_number": "PO-2026-0014",
+      "line_items": [
+        {
+          "description": "Steel Flanged Coupling 50mm",
+          "quantity": "10",
+          "unit_price": "1250.00",
+          "tax_rate": "28.00",
+          "line_total": "12500.00"
+        }
+      ],
+      "subtotal": "12500.00",
+      "tax_amount": "3500.00",
+      "total": "16000.00",
+      "bank_account_last4": "2139",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: VPS/2026/1014",
+        "vendor_gstin": "GSTIN: 24ZBXOR1618JOZC",
+        "po_number": "PO Number: PO-2026-0014",
+        "total": "Total: INR 16000.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0015.pdf": {
+    "invoice_id": "INV-DEMO-0015",
+    "file_name": "invoice_0015.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0015",
+      "file_name": "invoice_0015.pdf",
+      "vendor_name": "Sahyadri Electrical Systems",
+      "vendor_gstin": "27VHYJC3164OOZA",
+      "invoice_number": "SES/2026/1015",
+      "invoice_date": "2026-10-22",
+      "due_date": "2026-12-06",
+      "po_number": "PO-2026-0015",
+      "line_items": [
+        {
+          "description": "Hydraulic Hose Assembly 1/2 inch",
+          "quantity": "120",
+          "unit_price": "1000.00",
+          "tax_rate": "5.00",
+          "line_total": "120000.00"
+        }
+      ],
+      "subtotal": "120000.00",
+      "tax_amount": "6000.00",
+      "total": "126000.00",
+      "bank_account_last4": "7065",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SES/2026/1015",
+        "vendor_gstin": "GSTIN: 27VHYJC3164OOZA",
+        "po_number": "PO Number: PO-2026-0015",
+        "total": "Total: INR 126000.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0016.pdf": {
+    "invoice_id": "INV-DEMO-0016",
+    "file_name": "invoice_0016.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0016",
+      "file_name": "invoice_0016.pdf",
+      "vendor_name": "Godavari Metal Craft Industries",
+      "vendor_gstin": "06GVIWV1928XGZA",
+      "invoice_number": "GMC/2026/1016",
+      "invoice_date": "2026-10-23",
+      "due_date": "2026-12-22",
+      "po_number": "PO-2026-0016",
+      "line_items": [
+        {
+          "description": "Safety Helmet HDPE Class-E",
+          "quantity": "40",
+          "unit_price": "240.00",
+          "tax_rate": "12.00",
+          "line_total": "9600.00"
+        }
+      ],
+      "subtotal": "9600.00",
+      "tax_amount": "1152.00",
+      "total": "10752.00",
+      "bank_account_last4": "8573",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: GMC/2026/1016",
+        "vendor_gstin": "GSTIN: 06GVIWV1928XGZA",
+        "po_number": "PO Number: PO-2026-0016",
+        "total": "Total: INR 10752.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0017.pdf": {
+    "invoice_id": "INV-DEMO-0017",
+    "file_name": "invoice_0017.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0017",
+      "file_name": "invoice_0017.pdf",
+      "vendor_name": "Chambal Logistics Supplies",
+      "vendor_gstin": "09IUWRH5030ZLZP",
+      "invoice_number": "CLS/2026/1017",
+      "invoice_date": "2026-10-24",
+      "due_date": "2026-11-23",
+      "po_number": "PO-2026-0017",
+      "line_items": [
+        {
+          "description": "Thermal Barcode Label Roll (1000 pcs)",
+          "quantity": "10",
+          "unit_price": "310.00",
+          "tax_rate": "18.00",
+          "line_total": "3100.00"
+        }
+      ],
+      "subtotal": "3100.00",
+      "tax_amount": "558.00",
+      "total": "3658.00",
+      "bank_account_last4": "5386",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: CLS/2026/1017",
+        "vendor_gstin": "GSTIN: 09IUWRH5030ZLZP",
+        "po_number": "PO Number: PO-2026-0017",
+        "total": "Total: INR 3658.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0018.pdf": {
+    "invoice_id": "INV-DEMO-0018",
+    "file_name": "invoice_0018.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0018",
+      "file_name": "invoice_0018.pdf",
+      "vendor_name": "Aravalli Safety Equipment Co",
+      "vendor_gstin": "29GSWKG7672I9ZF",
+      "invoice_number": "ASE/2026/1018",
+      "invoice_date": "2026-10-25",
+      "due_date": "2026-12-09",
+      "po_number": "PO-2026-0018",
+      "line_items": [
+        {
+          "description": "Stainless Steel Valve DN25",
+          "quantity": "50",
+          "unit_price": "2200.00",
+          "tax_rate": "28.00",
+          "line_total": "110000.00"
+        },
+        {
+          "description": "A4 Copier Paper 80GSM (Ream)",
+          "quantity": "20",
+          "unit_price": "260.00",
+          "tax_rate": "5.00",
+          "line_total": "5200.00"
+        }
+      ],
+      "subtotal": "115200.00",
+      "tax_amount": "31060.00",
+      "total": "146260.00",
+      "bank_account_last4": "9830",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: ASE/2026/1018",
+        "vendor_gstin": "GSTIN: 29GSWKG7672I9ZF",
+        "po_number": "PO Number: PO-2026-0018",
+        "total": "Total: INR 146260.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0019.pdf": {
+    "invoice_id": "INV-DEMO-0019",
+    "file_name": "invoice_0019.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0019",
+      "file_name": "invoice_0019.pdf",
+      "vendor_name": "Satpura Office Automation",
+      "vendor_gstin": "24XSNSM5328P6Z3",
+      "invoice_number": "SOA/2026/1019",
+      "invoice_date": "2026-10-26",
+      "due_date": "2026-12-25",
+      "po_number": "PO-2026-0019",
+      "line_items": [
+        {
+          "description": "A4 Copier Paper 80GSM (Ream)",
+          "quantity": "20",
+          "unit_price": "260.00",
+          "tax_rate": "5.00",
+          "line_total": "5200.00"
+        }
+      ],
+      "subtotal": "5200.00",
+      "tax_amount": "260.00",
+      "total": "5460.00",
+      "bank_account_last4": "2796",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SOA/2026/1019",
+        "vendor_gstin": "GSTIN: 24XSNSM5328P6Z3",
+        "po_number": "PO Number: PO-2026-0019",
+        "total": "Total: INR 5460.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0020.pdf": {
+    "invoice_id": "INV-DEMO-0020",
+    "file_name": "invoice_0020.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0020",
+      "file_name": "invoice_0020.pdf",
+      "vendor_name": "Tungabhadra Paper Mills",
+      "vendor_gstin": "07UFZVN9166TUZX",
+      "invoice_number": "TPM/2026/1020",
+      "invoice_date": "2026-10-27",
+      "due_date": "2026-11-26",
+      "po_number": "PO-2026-0020",
+      "line_items": [
+        {
+          "description": "MS Hex Bolt M12x50 (Box of 100)",
+          "quantity": "150",
+          "unit_price": "1600.00",
+          "tax_rate": "12.00",
+          "line_total": "240000.00"
+        }
+      ],
+      "subtotal": "240000.00",
+      "tax_amount": "28800.00",
+      "total": "268800.00",
+      "bank_account_last4": "5119",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: TPM/2026/1020",
+        "vendor_gstin": "GSTIN: 07UFZVN9166TUZX",
+        "po_number": "PO Number: PO-2026-0020",
+        "total": "Total: INR 268800.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0021.pdf": {
+    "invoice_id": "INV-DEMO-0021",
+    "file_name": "invoice_0021.pdf",
+    "scenario": "clean_digital",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0021",
+      "file_name": "invoice_0021.pdf",
+      "vendor_name": "Kaveri Industrial Components Pvt Ltd",
+      "vendor_gstin": "29AXIHH2181SSZ2",
+      "invoice_number": "KIC/2026/1021",
+      "invoice_date": "2026-10-28",
+      "due_date": "2026-11-27",
+      "po_number": "PO-2026-0021",
+      "line_items": [
+        {
+          "description": "Industrial Bearing 6205-2RS",
+          "quantity": "40",
+          "unit_price": "320.00",
+          "tax_rate": "18.00",
+          "line_total": "12800.00"
+        }
+      ],
+      "subtotal": "12800.00",
+      "tax_amount": "2304.00",
+      "total": "15104.00",
+      "bank_account_last4": "1488",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KIC/2026/1021",
+        "vendor_gstin": "GSTIN: 29AXIHH2181SSZ2",
+        "po_number": "PO Number: PO-2026-0021",
+        "total": "Total: INR 15104.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0022.pdf": {
+    "invoice_id": "INV-DEMO-0022",
+    "file_name": "invoice_0022.pdf",
+    "scenario": "clean_digital",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0022",
+      "file_name": "invoice_0022.pdf",
+      "vendor_name": "Narmada Precision Fasteners LLP",
+      "vendor_gstin": "29GHQTA8386HTZH",
+      "invoice_number": "NPF/2026/1022",
+      "invoice_date": "2026-10-29",
+      "due_date": "2026-12-13",
+      "po_number": "PO-2026-0022",
+      "line_items": [
+        {
+          "description": "Corrugated Shipping Carton 18x14x12",
+          "quantity": "50",
+          "unit_price": "85.00",
+          "tax_rate": "28.00",
+          "line_total": "4250.00"
+        },
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "20",
+          "unit_price": "1650.00",
+          "tax_rate": "5.00",
+          "line_total": "33000.00"
+        }
+      ],
+      "subtotal": "37250.00",
+      "tax_amount": "2840.00",
+      "total": "40090.00",
+      "bank_account_last4": "1106",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: NPF/2026/1022",
+        "vendor_gstin": "GSTIN: 29GHQTA8386HTZH",
+        "po_number": "PO Number: PO-2026-0022",
+        "total": "Total: INR 40090.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0023.pdf": {
+    "invoice_id": "INV-DEMO-0023",
+    "file_name": "invoice_0023.pdf",
+    "scenario": "clean_digital",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0023",
+      "file_name": "invoice_0023.pdf",
+      "vendor_name": "Deccan Polymer Works",
+      "vendor_gstin": "07WNKIE3511M7ZM",
+      "invoice_number": "DPW/2026/1023",
+      "invoice_date": "2026-10-30",
+      "due_date": "2026-12-29",
+      "po_number": "PO-2026-0023",
+      "line_items": [
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "25",
+          "unit_price": "1650.00",
+          "tax_rate": "5.00",
+          "line_total": "41250.00"
+        }
+      ],
+      "subtotal": "41250.00",
+      "tax_amount": "2062.50",
+      "total": "43312.50",
+      "bank_account_last4": "6635",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: DPW/2026/1023",
+        "vendor_gstin": "GSTIN: 07WNKIE3511M7ZM",
+        "po_number": "PO Number: PO-2026-0023",
+        "total": "Total: INR 43312.50"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0024.pdf": {
+    "invoice_id": "INV-DEMO-0024",
+    "file_name": "invoice_0024.pdf",
+    "scenario": "clean_scanned",
+    "layout": 3,
+    "is_scanned": true,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0024",
+      "file_name": "invoice_0024.pdf",
+      "vendor_name": "Vindhya Packaging Solutions",
+      "vendor_gstin": "24ZBXOR1618JOZC",
+      "invoice_number": "VPS/2026/1024",
+      "invoice_date": "2026-10-31",
+      "due_date": "2026-11-30",
+      "po_number": "PO-2026-0024",
+      "line_items": [
+        {
+          "description": "Steel Flanged Coupling 50mm",
+          "quantity": "50",
+          "unit_price": "1250.00",
+          "tax_rate": "12.00",
+          "line_total": "62500.00"
+        }
+      ],
+      "subtotal": "62500.00",
+      "tax_amount": "7500.00",
+      "total": "70000.00",
+      "bank_account_last4": "2139",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: VPS/2026/1024",
+        "vendor_gstin": "GSTIN: 24ZBXOR1618JOZC",
+        "po_number": "PO Number: PO-2026-0024",
+        "total": "Total: INR 70000.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0025.pdf": {
+    "invoice_id": "INV-DEMO-0025",
+    "file_name": "invoice_0025.pdf",
+    "scenario": "clean_scanned",
+    "layout": 1,
+    "is_scanned": true,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0025",
+      "file_name": "invoice_0025.pdf",
+      "vendor_name": "Sahyadri Electrical Systems",
+      "vendor_gstin": "27VHYJC3164OOZA",
+      "invoice_number": "SES/2026/1025",
+      "invoice_date": "2026-11-01",
+      "due_date": "2026-12-16",
+      "po_number": "PO-2026-0025",
+      "line_items": [
+        {
+          "description": "Hydraulic Hose Assembly 1/2 inch",
+          "quantity": "50",
+          "unit_price": "980.00",
+          "tax_rate": "18.00",
+          "line_total": "49000.00"
+        }
+      ],
+      "subtotal": "49000.00",
+      "tax_amount": "8820.00",
+      "total": "57820.00",
+      "bank_account_last4": "7065",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SES/2026/1025",
+        "vendor_gstin": "GSTIN: 27VHYJC3164OOZA",
+        "po_number": "PO Number: PO-2026-0025",
+        "total": "Total: INR 57820.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0026.pdf": {
+    "invoice_id": "INV-DEMO-0026",
+    "file_name": "invoice_0026.pdf",
+    "scenario": "clean_scanned",
+    "layout": 2,
+    "is_scanned": true,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0026",
+      "file_name": "invoice_0026.pdf",
+      "vendor_name": "Godavari Metal Craft Industries",
+      "vendor_gstin": "06GVIWV1928XGZA",
+      "invoice_number": "GMC/2026/1026",
+      "invoice_date": "2026-11-02",
+      "due_date": "2027-01-01",
+      "po_number": "PO-2026-0026",
+      "line_items": [
+        {
+          "description": "Safety Helmet HDPE Class-E",
+          "quantity": "40",
+          "unit_price": "240.00",
+          "tax_rate": "28.00",
+          "line_total": "9600.00"
+        }
+      ],
+      "subtotal": "9600.00",
+      "tax_amount": "2688.00",
+      "total": "12288.00",
+      "bank_account_last4": "8573",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: GMC/2026/1026",
+        "vendor_gstin": "GSTIN: 06GVIWV1928XGZA",
+        "po_number": "PO Number: PO-2026-0026",
+        "total": "Total: INR 12288.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0027.pdf": {
+    "invoice_id": "INV-DEMO-0027",
+    "file_name": "invoice_0027.pdf",
+    "scenario": "clean_scanned",
+    "layout": 3,
+    "is_scanned": true,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0027",
+      "file_name": "invoice_0027.pdf",
+      "vendor_name": "Chambal Logistics Supplies",
+      "vendor_gstin": "09IUWRH5030ZLZP",
+      "invoice_number": "CLS/2026/1027",
+      "invoice_date": "2026-11-03",
+      "due_date": "2026-12-03",
+      "po_number": "PO-2026-0027",
+      "line_items": [
+        {
+          "description": "Thermal Barcode Label Roll (1000 pcs)",
+          "quantity": "20",
+          "unit_price": "310.00",
+          "tax_rate": "5.00",
+          "line_total": "6200.00"
+        }
+      ],
+      "subtotal": "6200.00",
+      "tax_amount": "310.00",
+      "total": "6510.00",
+      "bank_account_last4": "5386",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: CLS/2026/1027",
+        "vendor_gstin": "GSTIN: 09IUWRH5030ZLZP",
+        "po_number": "PO Number: PO-2026-0027",
+        "total": "Total: INR 6510.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0028.pdf": {
+    "invoice_id": "INV-DEMO-0028",
+    "file_name": "invoice_0028.pdf",
+    "scenario": "price_tolerance_boundary_2_00pct_pass",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "AUTO_APPROVE",
+    "expected_codes": [],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0028",
+      "file_name": "invoice_0028.pdf",
+      "vendor_name": "Aravalli Safety Equipment Co",
+      "vendor_gstin": "29GSWKG7672I9ZF",
+      "invoice_number": "ASE/2026/1028",
+      "invoice_date": "2026-11-04",
+      "due_date": "2026-12-19",
+      "po_number": "PO-2026-0028",
+      "line_items": [
+        {
+          "description": "A4 Copier Paper 80GSM (Ream)",
+          "quantity": "10",
+          "unit_price": "1020.00",
+          "tax_rate": "18.00",
+          "line_total": "10200.00"
+        }
+      ],
+      "subtotal": "10200.00",
+      "tax_amount": "1836.00",
+      "total": "12036.00",
+      "bank_account_last4": "9830",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: ASE/2026/1028",
+        "vendor_gstin": "GSTIN: 29GSWKG7672I9ZF",
+        "po_number": "PO Number: PO-2026-0028",
+        "total": "Total: INR 12036.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0029.pdf": {
+    "invoice_id": "INV-DEMO-0029",
+    "file_name": "invoice_0029.pdf",
+    "scenario": "price_mismatch_boundary_2_50pct",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "PRICE_MISMATCH"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0029",
+      "file_name": "invoice_0029.pdf",
+      "vendor_name": "Satpura Office Automation",
+      "vendor_gstin": "24XSNSM5328P6Z3",
+      "invoice_number": "SOA/2026/1029",
+      "invoice_date": "2026-11-05",
+      "due_date": "2027-01-04",
+      "po_number": "PO-2026-0029",
+      "line_items": [
+        {
+          "description": "MS Hex Bolt M12x50 (Box of 100)",
+          "quantity": "10",
+          "unit_price": "1025.00",
+          "tax_rate": "18.00",
+          "line_total": "10250.00"
+        }
+      ],
+      "subtotal": "10250.00",
+      "tax_amount": "1845.00",
+      "total": "12095.00",
+      "bank_account_last4": "2796",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SOA/2026/1029",
+        "vendor_gstin": "GSTIN: 24XSNSM5328P6Z3",
+        "po_number": "PO Number: PO-2026-0029",
+        "total": "Total: INR 12095.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0030.pdf": {
+    "invoice_id": "INV-DEMO-0030",
+    "file_name": "invoice_0030.pdf",
+    "scenario": "price_mismatch_15pct",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "PRICE_MISMATCH"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0030",
+      "file_name": "invoice_0030.pdf",
+      "vendor_name": "Tungabhadra Paper Mills",
+      "vendor_gstin": "07UFZVN9166TUZX",
+      "invoice_number": "TPM/2026/1030",
+      "invoice_date": "2026-11-06",
+      "due_date": "2026-12-06",
+      "po_number": "PO-2026-0030",
+      "line_items": [
+        {
+          "description": "Industrial Bearing 6205-2RS",
+          "quantity": "20",
+          "unit_price": "920.00",
+          "tax_rate": "18.00",
+          "line_total": "18400.00"
+        }
+      ],
+      "subtotal": "18400.00",
+      "tax_amount": "3312.00",
+      "total": "21712.00",
+      "bank_account_last4": "5119",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: TPM/2026/1030",
+        "vendor_gstin": "GSTIN: 07UFZVN9166TUZX",
+        "po_number": "PO Number: PO-2026-0030",
+        "total": "Total: INR 21712.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0031.pdf": {
+    "invoice_id": "INV-DEMO-0031",
+    "file_name": "invoice_0031.pdf",
+    "scenario": "price_mismatch_20pct",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "PRICE_MISMATCH"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0031",
+      "file_name": "invoice_0031.pdf",
+      "vendor_name": "Kaveri Industrial Components Pvt Ltd",
+      "vendor_gstin": "29AXIHH2181SSZ2",
+      "invoice_number": "KIC/2026/1031",
+      "invoice_date": "2026-11-07",
+      "due_date": "2026-12-07",
+      "po_number": "PO-2026-0031",
+      "line_items": [
+        {
+          "description": "Corrugated Shipping Carton 18x14x12",
+          "quantity": "12",
+          "unit_price": "1800.00",
+          "tax_rate": "18.00",
+          "line_total": "21600.00"
+        }
+      ],
+      "subtotal": "21600.00",
+      "tax_amount": "3888.00",
+      "total": "25488.00",
+      "bank_account_last4": "1488",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KIC/2026/1031",
+        "vendor_gstin": "GSTIN: 29AXIHH2181SSZ2",
+        "po_number": "PO Number: PO-2026-0031",
+        "total": "Total: INR 25488.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0032.pdf": {
+    "invoice_id": "INV-DEMO-0032",
+    "file_name": "invoice_0032.pdf",
+    "scenario": "duplicate_possible",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "DUPLICATE_POSSIBLE"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0032",
+      "file_name": "invoice_0032.pdf",
+      "vendor_name": "Narmada Precision Fasteners LLP",
+      "vendor_gstin": "29GHQTA8386HTZH",
+      "invoice_number": "NPF/2026/1002-REV",
+      "invoice_date": "2026-10-09",
+      "due_date": "2026-11-23",
+      "po_number": "PO-2026-0002",
+      "line_items": [
+        {
+          "description": "Corrugated Shipping Carton 18x14x12",
+          "quantity": "10",
+          "unit_price": "85.00",
+          "tax_rate": "28.00",
+          "line_total": "850.00"
+        }
+      ],
+      "subtotal": "850.00",
+      "tax_amount": "238.00",
+      "total": "1088.00",
+      "bank_account_last4": "1106",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: NPF/2026/1002-REV",
+        "vendor_gstin": "GSTIN: 29GHQTA8386HTZH",
+        "po_number": "PO Number: PO-2026-0002",
+        "total": "Total: INR 1088.00"
+      },
+      "extraction_warnings": []
+    },
+    "duplicate_of": "INV-DEMO-0002"
+  },
+  "invoice_0033.pdf": {
+    "invoice_id": "INV-DEMO-0033",
+    "file_name": "invoice_0033.pdf",
+    "scenario": "unknown_vendor",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "VENDOR_UNKNOWN"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0033",
+      "file_name": "invoice_0033.pdf",
+      "vendor_name": "Malwa Hardware Syndicate",
+      "vendor_gstin": "27VXDVR4514NBZT",
+      "invoice_number": "MHS/2026/1033",
+      "invoice_date": "2026-11-09",
+      "due_date": "2026-12-09",
+      "po_number": "PO-2026-9001",
+      "line_items": [
+        {
+          "description": "PVC Copper Cable 2.5 sqmm (100m)",
+          "quantity": "15",
+          "unit_price": "500.00",
+          "tax_rate": "18.00",
+          "line_total": "7500.00"
+        }
+      ],
+      "subtotal": "7500.00",
+      "tax_amount": "1350.00",
+      "total": "8850.00",
+      "bank_account_last4": "1053",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: MHS/2026/1033",
+        "vendor_gstin": "GSTIN: 27VXDVR4514NBZT",
+        "po_number": "PO Number: PO-2026-9001",
+        "total": "Total: INR 8850.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0034.pdf": {
+    "invoice_id": "INV-DEMO-0034",
+    "file_name": "invoice_0034.pdf",
+    "scenario": "unknown_vendor",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "VENDOR_UNKNOWN"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0034",
+      "file_name": "invoice_0034.pdf",
+      "vendor_name": "Konkan Bearings Enterprises",
+      "vendor_gstin": "24QYFQD4893EOZA",
+      "invoice_number": "KBE/2026/1034",
+      "invoice_date": "2026-11-10",
+      "due_date": "2026-12-10",
+      "po_number": "PO-2026-9002",
+      "line_items": [
+        {
+          "description": "Steel Flanged Coupling 50mm",
+          "quantity": "15",
+          "unit_price": "500.00",
+          "tax_rate": "18.00",
+          "line_total": "7500.00"
+        }
+      ],
+      "subtotal": "7500.00",
+      "tax_amount": "1350.00",
+      "total": "8850.00",
+      "bank_account_last4": "9837",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KBE/2026/1034",
+        "vendor_gstin": "GSTIN: 24QYFQD4893EOZA",
+        "po_number": "PO Number: PO-2026-9002",
+        "total": "Total: INR 8850.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0035.pdf": {
+    "invoice_id": "INV-DEMO-0035",
+    "file_name": "invoice_0035.pdf",
+    "scenario": "missing_po",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "PO_MISSING"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0035",
+      "file_name": "invoice_0035.pdf",
+      "vendor_name": "Sahyadri Electrical Systems",
+      "vendor_gstin": "27VHYJC3164OOZA",
+      "invoice_number": "SES/2026/1035",
+      "invoice_date": "2026-11-11",
+      "due_date": "2026-12-26",
+      "po_number": null,
+      "line_items": [
+        {
+          "description": "Hydraulic Hose Assembly 1/2 inch",
+          "quantity": "40",
+          "unit_price": "980.00",
+          "tax_rate": "5.00",
+          "line_total": "39200.00"
+        }
+      ],
+      "subtotal": "39200.00",
+      "tax_amount": "1960.00",
+      "total": "41160.00",
+      "bank_account_last4": "7065",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 0.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": false,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SES/2026/1035",
+        "vendor_gstin": "GSTIN: 27VHYJC3164OOZA",
+        "po_number": null,
+        "total": "Total: INR 41160.00"
+      },
+      "extraction_warnings": [
+        "PO number is not printed on the invoice."
+      ]
+    }
+  },
+  "invoice_0036.pdf": {
+    "invoice_id": "INV-DEMO-0036",
+    "file_name": "invoice_0036.pdf",
+    "scenario": "qty_over_received",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "QTY_OVER_RECEIVED"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0036",
+      "file_name": "invoice_0036.pdf",
+      "vendor_name": "Godavari Metal Craft Industries",
+      "vendor_gstin": "06GVIWV1928XGZA",
+      "invoice_number": "GMC/2026/1036",
+      "invoice_date": "2026-11-12",
+      "due_date": "2027-01-11",
+      "po_number": "PO-2026-0036",
+      "line_items": [
+        {
+          "description": "Thermal Barcode Label Roll (1000 pcs)",
+          "quantity": "50",
+          "unit_price": "600.00",
+          "tax_rate": "18.00",
+          "line_total": "30000.00"
+        }
+      ],
+      "subtotal": "30000.00",
+      "tax_amount": "5400.00",
+      "total": "35400.00",
+      "bank_account_last4": "8573",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: GMC/2026/1036",
+        "vendor_gstin": "GSTIN: 06GVIWV1928XGZA",
+        "po_number": "PO Number: PO-2026-0036",
+        "total": "Total: INR 35400.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0037.pdf": {
+    "invoice_id": "INV-DEMO-0037",
+    "file_name": "invoice_0037.pdf",
+    "scenario": "qty_over_received",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "QTY_OVER_RECEIVED"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0037",
+      "file_name": "invoice_0037.pdf",
+      "vendor_name": "Chambal Logistics Supplies",
+      "vendor_gstin": "09IUWRH5030ZLZP",
+      "invoice_number": "CLS/2026/1037",
+      "invoice_date": "2026-11-13",
+      "due_date": "2026-12-13",
+      "po_number": "PO-2026-0037",
+      "line_items": [
+        {
+          "description": "Stainless Steel Valve DN25",
+          "quantity": "40",
+          "unit_price": "750.00",
+          "tax_rate": "12.00",
+          "line_total": "30000.00"
+        }
+      ],
+      "subtotal": "30000.00",
+      "tax_amount": "3600.00",
+      "total": "33600.00",
+      "bank_account_last4": "5386",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: CLS/2026/1037",
+        "vendor_gstin": "GSTIN: 09IUWRH5030ZLZP",
+        "po_number": "PO Number: PO-2026-0037",
+        "total": "Total: INR 33600.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0038.pdf": {
+    "invoice_id": "INV-DEMO-0038",
+    "file_name": "invoice_0038.pdf",
+    "scenario": "invalid_gstin_format",
+    "layout": 2,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "GSTIN_FORMAT"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0038",
+      "file_name": "invoice_0038.pdf",
+      "vendor_name": "Aravalli Safety Equipment Co",
+      "vendor_gstin": "27ABCDE1234F1",
+      "invoice_number": "ASE/2026/1038",
+      "invoice_date": "2026-11-14",
+      "due_date": "2026-12-29",
+      "po_number": "PO-2026-0038",
+      "line_items": [
+        {
+          "description": "Stainless Steel Valve DN25",
+          "quantity": "25",
+          "unit_price": "2200.00",
+          "tax_rate": "28.00",
+          "line_total": "55000.00"
+        }
+      ],
+      "subtotal": "55000.00",
+      "tax_amount": "15400.00",
+      "total": "70400.00",
+      "bank_account_last4": "9830",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: ASE/2026/1038",
+        "vendor_gstin": "GSTIN: 27ABCDE1234F1",
+        "po_number": "PO Number: PO-2026-0038",
+        "total": "Total: INR 70400.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0039.pdf": {
+    "invoice_id": "INV-DEMO-0039",
+    "file_name": "invoice_0039.pdf",
+    "scenario": "maths_error",
+    "layout": 3,
+    "is_scanned": false,
+    "expected_decision": "FLAG",
+    "expected_codes": [
+      "MATHS_ERROR"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0039",
+      "file_name": "invoice_0039.pdf",
+      "vendor_name": "Satpura Office Automation",
+      "vendor_gstin": "24XSNSM5328P6Z3",
+      "invoice_number": "SOA/2026/1039",
+      "invoice_date": "2026-11-15",
+      "due_date": "2027-01-14",
+      "po_number": "PO-2026-0039",
+      "line_items": [
+        {
+          "description": "A4 Copier Paper 80GSM (Ream)",
+          "quantity": "40",
+          "unit_price": "260.00",
+          "tax_rate": "5.00",
+          "line_total": "10400.00"
+        }
+      ],
+      "subtotal": "10400.00",
+      "tax_amount": "520.00",
+      "total": "11170.00",
+      "bank_account_last4": "2796",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: SOA/2026/1039",
+        "vendor_gstin": "GSTIN: 24XSNSM5328P6Z3",
+        "po_number": "PO Number: PO-2026-0039",
+        "total": "Total: INR 11170.00"
+      },
+      "extraction_warnings": []
+    }
+  },
+  "invoice_0040.pdf": {
+    "invoice_id": "INV-DEMO-0040",
+    "file_name": "invoice_0040.pdf",
+    "scenario": "duplicate_exact",
+    "layout": 1,
+    "is_scanned": false,
+    "expected_decision": "REJECT",
+    "expected_codes": [
+      "DUPLICATE_EXACT"
+    ],
+    "expected_extraction": {
+      "invoice_id": "INV-DEMO-0040",
+      "file_name": "invoice_0040.pdf",
+      "vendor_name": "Kaveri Industrial Components Pvt Ltd",
+      "vendor_gstin": "29AXIHH2181SSZ2",
+      "invoice_number": "KIC/2026/1001",
+      "invoice_date": "2026-10-08",
+      "due_date": "2026-11-07",
+      "po_number": "PO-2026-0001",
+      "line_items": [
+        {
+          "description": "Industrial Bearing 6205-2RS",
+          "quantity": "50",
+          "unit_price": "320.00",
+          "tax_rate": "18.00",
+          "line_total": "16000.00"
+        }
+      ],
+      "subtotal": "16000.00",
+      "tax_amount": "2880.00",
+      "total": "18880.00",
+      "bank_account_last4": "1488",
+      "currency": "INR",
+      "field_confidence": {
+        "invoice_number": 1.0,
+        "vendor_gstin": 1.0,
+        "po_number": 1.0,
+        "total": 1.0
+      },
+      "grounding": {
+        "invoice_number": true,
+        "vendor_gstin": true,
+        "po_number": true,
+        "total": true
+      },
+      "evidence": {
+        "invoice_number": "Invoice No: KIC/2026/1001",
+        "vendor_gstin": "GSTIN: 29AXIHH2181SSZ2",
+        "po_number": "PO Number: PO-2026-0001",
+        "total": "Total: INR 18880.00"
+      },
+      "extraction_warnings": []
+    },
+    "duplicate_of": "INV-DEMO-0001"
+  }
+}
