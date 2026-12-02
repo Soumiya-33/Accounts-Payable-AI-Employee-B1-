@@ -162,22 +162,22 @@ Targeted evaluation of invoices `0028`–`0040` produced **10 passing cases and 
 
 **PR target:** `c-backend` branch in the original team repository, not `main`.
 
+Responsibility	File	Actual status
+SQLite database     	                 backend/db.py	                              Implemented and tested
+Database models and initialization	    backend/db.py, backend/models.py	             Implemented
+Loading synthetic data	                  backend/load_data.py	                                      Implemented and tested
+Invoice processing orchestration          	backend/services/processor.py	               Implemented; targeted testing passed after a fix
+Vendor validation                   	backend/rules.py	                                                    Implemented
+GSTIN validation	                 backend/rules.py	                                                             Implemented
+Duplicate detection	                     backend/rules.py                                                      	Implemented
+Purchase order matching	                     backend/rules.py	                                        Implemented; edge cases need correction
+Quantity validation                     	backend/rules.py	                                         Implemented; further testing needed
+Mathematical validation                	backend/rules.py                                          	Implemented; further testing needed
+Bank detail checks                   	backend/rules.py	                                              Implemented; further testing needed
+Final financial decisions                   	backend/decision.py	                                   Implemented; precedence tested
+Approval routing               	backend/services/processor.py                           	Implementation present; needs verification
+Payment scheduling	                backend/services/processor.py	                             Implementation present; needs verification
+Audit logging	                    backend/audit.py	                                                 Implemented
+FastAPI endpoints                   	backend/main.py                                      	Partially implemented
 
-Responsibility	Actual status
-SQLite database	Completed
-Database models and schema initialization	Completed
-Loading synthetic data	Completed
-Invoice processing orchestration	Pending implementation/integration
-Vendor validation	Pending
-GSTIN validation	Pending
-Duplicate detection	Pending
-Purchase order matching	Pending
-Quantity validation	Pending
-Mathematical validation	Pending
-Bank detail checks	Pending
-Final financial decisions	Pending
-Approval routing	Pending
-Payment scheduling	Pending
-Audit logging	Pending
-FastAPI endpoints	Pending implementation/integration
 
