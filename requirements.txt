@@ -1,0 +1,7 @@
+# Person A: Synthetic data generator and tests
+faker>=30.0.0
+reportlab>=4.2.0
+pillow>=10.4.0
+pymupdf>=1.24.0
+pandas>=2.2.0
+pytest>=8.3.0

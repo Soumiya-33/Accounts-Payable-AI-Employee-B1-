@@ -1,0 +1,11 @@
+vendor_id,name,gstin,is_msme,payment_terms_days,bank_last4,email
+V-001,Kaveri Industrial Components Pvt Ltd,29AXIHH2181SSZ2,true,30,1488,ap-billing@kaveri-industrial-components.invalid
+V-002,Narmada Precision Fasteners LLP,29GHQTA8386HTZH,false,45,1106,ap-billing@narmada-precision-fasteners-.invalid
+V-003,Deccan Polymer Works,07WNKIE3511M7ZM,true,60,6635,ap-billing@deccan-polymer-works.invalid
+V-004,Vindhya Packaging Solutions,24ZBXOR1618JOZC,false,30,2139,ap-billing@vindhya-packaging-solutions.invalid
+V-005,Sahyadri Electrical Systems,27VHYJC3164OOZA,true,45,7065,ap-billing@sahyadri-electrical-systems.invalid
+V-006,Godavari Metal Craft Industries,06GVIWV1928XGZA,false,60,8573,ap-billing@godavari-metal-craft-industr.invalid
+V-007,Chambal Logistics Supplies,09IUWRH5030ZLZP,true,30,5386,ap-billing@chambal-logistics-supplies.invalid
+V-008,Aravalli Safety Equipment Co,29GSWKG7672I9ZF,false,45,9830,ap-billing@aravalli-safety-equipment-co.invalid
+V-009,Satpura Office Automation,24XSNSM5328P6Z3,true,60,2796,ap-billing@satpura-office-automation.invalid
+V-010,Tungabhadra Paper Mills,07UFZVN9166TUZX,false,30,5119,ap-billing@tungabhadra-paper-mills.invalid
