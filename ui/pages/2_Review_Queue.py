@@ -14,18 +14,18 @@ from api_client import ApiError
 GRAY_NOTE_STYLE = "color:#64748B;font-size:0.92rem;font-style:italic;"
 
 DECISION_BADGE_COLORS: dict[str, tuple[str, str]] = {
-    "AUTO_APPROVE": ("#DCFCE7", "#166534"),
-    "FLAG": ("#FEF3C7", "#92400E"),
-    "REJECT": ("#FEE2E2", "#991B1B"),
+    "AUTO_APPROVE": ("#ECFDF5", "#15803D"),
+    "FLAG": ("#FEF3C7", "#B45309"),
+    "REJECT": ("#FEE2E2", "#B91C1C"),
 }
 
 STATUS_BADGE_COLORS: dict[str, tuple[str, str]] = {
-    "PROCESSED": ("#DCFCE7", "#166534"),
-    "PAID_SCHEDULED": ("#DCFCE7", "#166534"),
-    "NEEDS_REVIEW": ("#FEF3C7", "#92400E"),
-    "REJECTED": ("#FEE2E2", "#991B1B"),
-    "PROCESSING_FAILED": ("#FEE2E2", "#991B1B"),
-    "UPLOADED": ("#E2E8F0", "#334155"),
+    "PROCESSED": ("#ECFDF5", "#15803D"),
+    "PAID_SCHEDULED": ("#ECFDF5", "#15803D"),
+    "NEEDS_REVIEW": ("#FEF3C7", "#B45309"),
+    "REJECTED": ("#FEE2E2", "#B91C1C"),
+    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C"),
+    "UPLOADED": ("#F1F5F9", "#334155"),
     "PROCESSING": ("#DBEAFE", "#1E40AF"),
 }
 
@@ -67,7 +67,7 @@ def _format_status(status: str | None) -> str:
 
 
 def _render_badge(label: str, palette: dict[str, tuple[str, str]], display: str | None = None) -> None:
-    bg, fg = palette.get(label, ("#E2E8F0", "#334155"))
+    bg, fg = palette.get(label, ("#F1F5F9", "#334155"))
     text = display or label or "-"
     st.markdown(
         f"<span style='background-color:{bg};color:{fg};padding:4px 12px;"
@@ -91,8 +91,8 @@ def _load_all_invoices() -> list[dict[str, Any]]:
     return items
 
 
-def _to_queue_df(items: list[dict[str, Any]]) -> pd.DataFrame:
-    return pd.DataFrame(
+def _render_queue_table(items: list[dict[str, Any]]) -> None:
+    df = pd.DataFrame(
         [
             {
                 "invoice_number": item.get("invoice_number") or "-",
@@ -104,6 +104,30 @@ def _to_queue_df(items: list[dict[str, Any]]) -> pd.DataFrame:
             }
             for item in items
         ]
+    )
+
+    def _dec_style(val: Any) -> str:
+        bg, fg = DECISION_BADGE_COLORS.get(str(val or ""), ("", ""))
+        return f"background-color: {bg}; color: {fg}; font-weight: 700;" if bg else ""
+
+    def _stat_style(val: Any) -> str:
+        s = "PAID_SCHEDULED" if str(val or "") == "Payment scheduled (simulated)" else str(val or "")
+        bg, fg = STATUS_BADGE_COLORS.get(s, ("", ""))
+        return f"background-color: {bg}; color: {fg}; font-weight: 600;" if bg else ""
+
+    styled = df.style.map(_dec_style, subset=["decision"]).map(_stat_style, subset=["status"])
+    st.dataframe(
+        styled,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "invoice_number": st.column_config.TextColumn("Invoice No", width="medium"),
+            "vendor_name": st.column_config.TextColumn("Vendor", width="large"),
+            "total": st.column_config.TextColumn("Total", width="small"),
+            "decision": st.column_config.TextColumn("Decision", width="small"),
+            "status": st.column_config.TextColumn("Status", width="medium"),
+            "file_name": st.column_config.TextColumn("File", width="medium"),
+        },
     )
 
 
@@ -150,7 +174,7 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     decision_raw = str(decision_obj.get("decision") or "-")
 
     st.subheader(f"Invoice Detail: {invoice_id}")
-    top1, top2, top3 = st.columns(3)
+    top1, top2, top3 = st.columns(3, gap="medium")
     with top1:
         st.caption("Backend Status")
         _render_badge(status_raw, STATUS_BADGE_COLORS, _format_status(status_raw))
@@ -165,9 +189,8 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
             unsafe_allow_html=True,
         )
 
-    st.markdown("")
     st.markdown("**Extracted Invoice Fields**")
-    f1, f2, f3 = st.columns(3)
+    f1, f2, f3 = st.columns(3, gap="medium")
     with f1:
         st.write(f"**File Name:** {detail.get('file_name') or '-'}")
         st.write(f"**Vendor Name:** {extraction.get('vendor_name') or '-'}")
@@ -181,13 +204,12 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
         st.write(f"**Bank Last 4:** {extraction.get('bank_account_last4') or '-'}")
         st.write(f"**Currency:** {extraction.get('currency') or '-'}")
 
-    m1, m2, m3 = st.columns(3)
+    m1, m2, m3 = st.columns(3, gap="medium")
     m1.metric("Subtotal", api_client.money(extraction.get("subtotal")))
     m2.metric("Tax Amount", api_client.money(extraction.get("tax_amount")))
     m3.metric("Total", api_client.money(extraction.get("total")))
 
-    warnings = extraction.get("extraction_warnings") or []
-    for warning in warnings:
+    for warning in extraction.get("extraction_warnings") or []:
         st.warning(warning)
 
     st.markdown("**Line Items**")
@@ -228,7 +250,17 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
                 for r in rule_results
             ]
         )
-        st.dataframe(_style_rule_results(rules_df), width="stretch", hide_index=True)
+        st.dataframe(
+            _style_rule_results(rules_df),
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "code": st.column_config.TextColumn("Rule Code", width="medium"),
+                "passed": st.column_config.CheckboxColumn("Passed", width="small"),
+                "severity": st.column_config.TextColumn("Severity", width="small"),
+                "message": st.column_config.TextColumn("Message", width="large"),
+            },
+        )
     else:
         st.caption("No rule results returned.")
 
@@ -275,7 +307,6 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
 
 
 def _render_actions(invoice_id: str) -> None:
-    st.divider()
     st.subheader("Reviewer Actions")
 
     reviewer = st.text_input("Reviewer Name", value="Finance Manager", key=f"reviewer_{invoice_id}")
@@ -286,7 +317,7 @@ def _render_actions(invoice_id: str) -> None:
     )
 
     st.markdown("<div class='ap-review-actions-anchor'></div>", unsafe_allow_html=True)
-    col_approve, col_reject, col_email = st.columns(3)
+    col_approve, col_reject, col_email = st.columns(3, gap="medium")
 
     with col_approve:
         if st.button("Approve", type="primary", width="stretch", key=f"approve_{invoice_id}"):
@@ -376,62 +407,63 @@ if not pending_items and not all_flagged and not rejected_items:
     st.info("No invoices currently have status NEEDS_REVIEW. Process demo or uploaded invoices first.")
     st.stop()
 
-left_col, right_col = st.columns([1.1, 1.4], gap="large")
+# 1) Full-width vertical card: Queue Tabs + Table + Selector
+with st.container(border=True):
+    st.subheader(f"Pending Review ({len(pending_items)})")
 
-with left_col:
-    with st.container(border=True):
-        st.subheader(f"Pending Review ({len(pending_items)})")
-
-        tab_all, tab_pending, tab_approved, tab_rejected = st.tabs(
-            ["All flagged", "Pending", "Approved", "Rejected"]
-        )
-        with tab_all:
-            if all_flagged:
-                st.dataframe(_to_queue_df(all_flagged), width="stretch", hide_index=True)
-            else:
-                st.caption("No flagged invoices.")
-        with tab_pending:
-            if pending_items:
-                st.dataframe(_to_queue_df(pending_items), width="stretch", hide_index=True)
-            else:
-                st.caption("No pending NEEDS_REVIEW invoices.")
-        with tab_approved:
-            if approved_items:
-                st.dataframe(_to_queue_df(approved_items), width="stretch", hide_index=True)
-            else:
-                st.caption("No approved flagged invoices yet.")
-        with tab_rejected:
-            if rejected_items:
-                st.dataframe(_to_queue_df(rejected_items), width="stretch", hide_index=True)
-            else:
-                st.caption("No rejected invoices.")
-
-        selectable_items = pending_items or all_flagged or rejected_items
-        if not pending_items:
-            st.info("No invoices currently have status NEEDS_REVIEW.")
-
-        id_options = [item["invoice_id"] for item in selectable_items]
-        labels_by_id = {
-            item["invoice_id"]: (
-                f"{item['invoice_id']} · {item.get('invoice_number') or '-'} · "
-                f"{item.get('vendor_name') or 'Unknown Vendor'} · {api_client.money(item.get('total'))}"
-            )
-            for item in selectable_items
-        }
-        selected_id = st.selectbox(
-            "Select an invoice to inspect",
-            options=id_options,
-            format_func=lambda inv_id: labels_by_id.get(inv_id, inv_id),
-            key="review_selected_invoice_id",
-        )
-
-with right_col:
-    with st.container(border=True):
-        try:
-            with st.spinner(f"Loading details for {selected_id}..."):
-                detail = api_client.get(selected_id)
-        except ApiError as exc:
-            st.error(api_client.friendly_error(exc))
+    tab_all, tab_pending, tab_approved, tab_rejected = st.tabs(
+        ["All flagged", "Pending", "Approved", "Rejected"]
+    )
+    with tab_all:
+        if all_flagged:
+            _render_queue_table(all_flagged)
         else:
-            _render_invoice_detail(detail)
-            _render_actions(selected_id)
+            st.caption("No flagged invoices.")
+    with tab_pending:
+        if pending_items:
+            _render_queue_table(pending_items)
+        else:
+            st.caption("No pending NEEDS_REVIEW invoices.")
+    with tab_approved:
+        if approved_items:
+            _render_queue_table(approved_items)
+        else:
+            st.caption("No approved flagged invoices yet.")
+    with tab_rejected:
+        if rejected_items:
+            _render_queue_table(rejected_items)
+        else:
+            st.caption("No rejected invoices.")
+
+    selectable_items = pending_items or all_flagged or rejected_items
+    if not pending_items:
+        st.info("No invoices currently have status NEEDS_REVIEW.")
+
+    id_options = [item["invoice_id"] for item in selectable_items]
+    labels_by_id = {
+        item["invoice_id"]: (
+            f"{item['invoice_id']} · {item.get('invoice_number') or '-'} · "
+            f"{item.get('vendor_name') or 'Unknown Vendor'} · {api_client.money(item.get('total'))}"
+        )
+        for item in selectable_items
+    }
+    selected_id = st.selectbox(
+        "Select an invoice to inspect",
+        options=id_options,
+        format_func=lambda inv_id: labels_by_id.get(inv_id, inv_id),
+        key="review_selected_invoice_id",
+    )
+
+# 2) Full-width vertical card: Invoice Detail + Rules Table
+try:
+    with st.spinner(f"Loading details for {selected_id}..."):
+        detail = api_client.get(selected_id)
+except ApiError as exc:
+    st.error(api_client.friendly_error(exc))
+else:
+    with st.container(border=True):
+        _render_invoice_detail(detail)
+
+    # 3) Full-width vertical card: Reviewer Actions
+    with st.container(border=True):
+        _render_actions(selected_id)

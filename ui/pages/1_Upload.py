@@ -16,9 +16,18 @@ from api_client import ApiError
 DEMO_INVOICES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "invoices"
 
 DECISION_BADGE_STYLES: dict[str, tuple[str, str]] = {
-    "AUTO_APPROVE": ("#DCFCE7", "#166534"),
-    "FLAG": ("#FEF3C7", "#92400E"),
-    "REJECT": ("#FEE2E2", "#991B1B"),
+    "AUTO_APPROVE": ("#ECFDF5", "#15803D"),
+    "FLAG": ("#FEF3C7", "#B45309"),
+    "REJECT": ("#FEE2E2", "#B91C1C"),
+}
+
+STATUS_TAG_STYLES: dict[str, tuple[str, str]] = {
+    "PROCESSED": ("#ECFDF5", "#15803D"),
+    "PAID_SCHEDULED": ("#ECFDF5", "#15803D"),
+    "NEEDS_REVIEW": ("#FEF3C7", "#B45309"),
+    "REJECTED": ("#FEE2E2", "#B91C1C"),
+    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C"),
+    "UPLOADED": ("#F1F5F9", "#334155"),
 }
 
 PIPELINE_STEPS: tuple[str, ...] = (
@@ -30,24 +39,31 @@ PIPELINE_STEPS: tuple[str, ...] = (
 )
 
 
-def _render_step_strip() -> None:
+def _render_step_strip(completed: bool = False) -> None:
     parts: list[str] = []
     for idx, label in enumerate(PIPELINE_STEPS, start=1):
+        if completed and idx <= 4:
+            pill_bg, pill_fg, mark = "#DCFCE7", "#15803D", "✓"
+            text_color = "#15803D"
+        else:
+            pill_bg, pill_fg, mark = "#1F6F5B", "#FFFFFF", str(idx)
+            text_color = "#0F172A"
         parts.append(
-            f"<div style='display:flex;align-items:center;gap:8px;'>"
-            f"<span style='background:#1F6F5B;color:#FFFFFF;width:24px;height:24px;"
+            f"<div style='display:flex;align-items:center;gap:8px;white-space:nowrap;'>"
+            f"<span style='background:{pill_bg};color:{pill_fg};width:24px;height:24px;"
             f"border-radius:999px;display:inline-flex;align-items:center;justify-content:center;"
-            f"font-size:0.8rem;font-weight:700;'>{idx}</span>"
-            f"<span style='color:#0F172A;font-weight:600;font-size:0.95rem;'>{escape(label)}</span>"
+            f"font-size:0.8rem;font-weight:700;'>{mark}</span>"
+            f"<span style='color:{text_color};font-weight:600;font-size:0.95rem;'>{escape(label)}</span>"
             f"</div>"
         )
         if idx < len(PIPELINE_STEPS):
             parts.append("<span style='color:#94A3B8;font-weight:700;font-size:1rem;'>→</span>")
 
     strip_html = (
-        "<div style='background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;"
-        "padding:10px 18px;margin:4px 0 16px 0;display:flex;align-items:center;"
-        "justify-content:space-between;flex-wrap:wrap;gap:10px;'>"
+        "<div style='background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;"
+        "padding:12px 20px;margin:4px 0 12px 0;display:flex;align-items:center;"
+        "justify-content:space-between;flex-wrap:wrap;gap:12px;"
+        "box-shadow:0 1px 2px rgba(15,23,42,0.04);'>"
         + "".join(parts)
         + "</div>"
     )
@@ -60,13 +76,50 @@ def _format_status(status: str | None) -> str:
     return status or "-"
 
 
-def _render_decision_badge(decision: str | None) -> None:
-    label = decision or "UNKNOWN"
-    bg, fg = DECISION_BADGE_STYLES.get(label, ("#E2E8F0", "#334155"))
-    st.markdown(
+def _render_pill(label: str, palette: dict[str, tuple[str, str]]) -> str:
+    bg, fg = palette.get(label, ("#F1F5F9", "#334155"))
+    return (
         f"<span style='background-color:{bg};color:{fg};padding:4px 12px;"
-        f"border-radius:999px;font-weight:700;font-size:0.95rem;'>{escape(label)}</span>",
-        unsafe_allow_html=True,
+        f"border-radius:999px;font-weight:700;font-size:0.88rem;display:inline-block;'>"
+        f"{escape(label)}</span>"
+    )
+
+
+def _render_decision_badge(decision: str | None) -> None:
+    st.markdown(_render_pill(decision or "UNKNOWN", DECISION_BADGE_STYLES), unsafe_allow_html=True)
+
+
+def _style_results_table(df: pd.DataFrame) -> Any:
+    def _decision_style(val: Any) -> str:
+        bg, fg = DECISION_BADGE_STYLES.get(str(val or ""), ("", ""))
+        return f"background-color: {bg}; color: {fg}; font-weight: 700;" if bg else ""
+
+    def _status_style(val: Any) -> str:
+        s = str(val or "")
+        if s == "Payment scheduled (simulated)":
+            s = "PAID_SCHEDULED"
+        bg, fg = STATUS_TAG_STYLES.get(s, ("", ""))
+        return f"background-color: {bg}; color: {fg}; font-weight: 600;" if bg else ""
+
+    return df.style.map(_decision_style, subset=["decision"]).map(_status_style, subset=["status"])
+
+
+def _render_results_dataframe(rows: list[dict[str, Any]], placeholder: Any = None) -> None:
+    df = pd.DataFrame(rows)
+    styled = _style_results_table(df)
+    target = placeholder if placeholder is not None else st
+    target.dataframe(
+        styled,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "file_name": st.column_config.TextColumn("File Name", width="medium"),
+            "invoice_id": st.column_config.TextColumn("Invoice ID", width="medium"),
+            "decision": st.column_config.TextColumn("Decision", width="small"),
+            "status": st.column_config.TextColumn("Status", width="medium"),
+            "required_approver": st.column_config.TextColumn("Required Approver", width="medium"),
+            "reasons": st.column_config.TextColumn("Reasons", width="large"),
+        },
     )
 
 
@@ -75,13 +128,19 @@ def _render_single_result(upload_res: dict[str, Any], proc_res: dict[str, Any]) 
         st.subheader(f"Result: {proc_res.get('invoice_id', '-')}")
         st.caption(f"File: {upload_res.get('file_name', '-')}")
 
-        col1, col2, col3 = st.columns(3)
+        col1, col2, col3 = st.columns(3, gap="medium")
         with col1:
             st.markdown("**Decision**")
             _render_decision_badge(proc_res.get("decision"))
         with col2:
             st.markdown("**Status**")
-            st.write(_format_status(proc_res.get("status")))
+            raw_status = str(proc_res.get("status") or "-")
+            st.markdown(
+                _render_pill(_format_status(raw_status), {
+                    _format_status(k): v for k, v in STATUS_TAG_STYLES.items()
+                }),
+                unsafe_allow_html=True,
+            )
         with col3:
             st.markdown("**Required Approver**")
             st.write(proc_res.get("required_approver") or "None")
@@ -91,55 +150,104 @@ def _render_single_result(upload_res: dict[str, Any], proc_res: dict[str, Any]) 
         if reasons:
             st.markdown("\n".join(f"- {reason}" for reason in reasons))
         else:
-            st.write("- No issues flagged by validation rules.")
+            st.success("No issues flagged by validation rules.")
 
         st.markdown("**Payment Schedule**")
         schedule = proc_res.get("payment_schedule")
         if not schedule:
             st.write("None (not scheduled).")
         else:
-            sched_col1, sched_col2, sched_col3 = st.columns(3)
+            sched_col1, sched_col2, sched_col3 = st.columns(3, gap="medium")
             sched_col1.metric("Invoice Due Date", schedule.get("invoice_due_date") or "-")
             sched_col2.metric("Recommended Pay Date (Simulated)", schedule.get("recommended_pay_date") or "-")
             sched_col3.metric("Statutory Deadline", schedule.get("statutory_deadline") or "Not set")
-            warnings = schedule.get("warnings") or []
-            for warning in warnings:
+            for warning in schedule.get("warnings") or []:
                 st.warning(warning)
 
 
-def _render_bulk_summary(rows: list[dict[str, Any]], failures: list[dict[str, str]]) -> None:
+def _render_bulk_summary_and_flags(rows: list[dict[str, Any]], failures: list[dict[str, str]]) -> None:
     counts = Counter(row["decision"] for row in rows)
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        with st.container(border=True):
-            st.metric("Processed Rows", len(rows))
-            st.caption("Total demo PDFs run")
-    with c2:
-        with st.container(border=True):
-            st.metric("AUTO_APPROVE", counts.get("AUTO_APPROVE", 0))
-            st.caption("Passed all rules")
-    with c3:
-        with st.container(border=True):
-            st.metric("FLAG", counts.get("FLAG", 0))
-            st.caption("Sent to review queue")
-    with c4:
-        with st.container(border=True):
-            st.metric("REJECT", counts.get("REJECT", 0))
-            st.caption("Hard-stop rejections")
 
-    if failures:
-        st.error(f"{len(failures)} invoice(s) failed during bulk processing.")
-        st.dataframe(pd.DataFrame(failures), width="stretch", hide_index=True)
-    elif rows:
-        st.success(f"Finished processing {len(rows)} demo invoice(s) with no API errors.")
+    # E) Balanced centered 4-column Summary & Analytics Counters
+    with st.container(border=True):
+        st.markdown(
+            "<h3 style='text-align:center;margin-bottom:0.6rem;'>Summary &amp; Analytics Counters</h3>",
+            unsafe_allow_html=True,
+        )
+        c1, c2, c3, c4 = st.columns(4, gap="medium")
+        cards = [
+            (c1, "Processed Rows", len(rows), "Total PDFs run", "#F8FAFC", "#E2E8F0"),
+            (c2, "AUTO_APPROVE", counts.get("AUTO_APPROVE", 0), "Passed all checks", "#ECFDF5", "#BBF7D0"),
+            (c3, "FLAG", counts.get("FLAG", 0), "Needs human review", "#FFFBEB", "#FDE68A"),
+            (c4, "REJECT", counts.get("REJECT", 0), "Hard-stop failures", "#FEF2F2", "#FECACA"),
+        ]
+        for col, label, value, caption, bg, border in cards:
+            with col:
+                with st.container(border=True):
+                    st.metric(label, value)
+                    st.markdown(
+                        f"<div style='background:{bg};border:1px solid {border};border-radius:8px;"
+                        f"padding:4px 8px;color:#334155;font-size:0.82rem;font-weight:600;text-align:center;'>"
+                        f"{escape(caption)}</div>",
+                        unsafe_allow_html=True,
+                    )
 
+        if failures:
+            st.error(f"{len(failures)} invoice(s) failed during bulk processing.")
+            st.dataframe(pd.DataFrame(failures), width="stretch", hide_index=True)
+        elif rows:
+            st.success(f"Finished processing {len(rows)} demo invoice(s) with no API errors.")
 
-st.header("Upload & Process Invoices")
-st.caption("Upload supplier PDFs or run the synthetic demo invoice batch through the backend.")
-_render_step_strip()
+    # F) Review Queue & Flags Preview Card
+    flagged_or_rejected = [r for r in rows if r.get("decision") in ("FLAG", "REJECT")]
+    if flagged_or_rejected:
+        with st.container(border=True):
+            st.markdown(
+                "<h3 style='text-align:center;margin-bottom:0.25rem;'>Review Queue &amp; Flags</h3>",
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                "<p style='text-align:center;color:#64748B;font-size:0.9rem;margin-bottom:0.9rem;'>"
+                "Invoices requiring attention or rejected during this batch</p>",
+                unsafe_allow_html=True,
+            )
+
+            for item in flagged_or_rejected:
+                dec = str(item.get("decision") or "-")
+                stat = str(item.get("status") or "-")
+                dec_badge = _render_pill(dec, DECISION_BADGE_STYLES)
+                stat_badge = _render_pill(
+                    stat,
+                    {**STATUS_TAG_STYLES, _format_status("PAID_SCHEDULED"): STATUS_TAG_STYLES["PAID_SCHEDULED"]},
+                )
+                st.markdown(
+                    f"<div style='border:1px solid #E5E7EB;border-radius:10px;padding:10px 14px;"
+                    f"margin-bottom:8px;background:#FAFAFA;display:flex;align-items:center;"
+                    f"justify-content:space-between;flex-wrap:wrap;gap:10px;'>"
+                    f"<div><strong>{escape(str(item.get('invoice_id', '-')))}</strong> "
+                    f"<span style='color:#64748B;'>({escape(str(item.get('file_name', '-')))})</span><br/>"
+                    f"<span style='color:#334155;font-size:0.88rem;'>{escape(str(item.get('reasons', '-')))}</span></div>"
+                    f"<div style='display:flex;gap:8px;align-items:center;'>{dec_badge}{stat_badge}</div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+
+            try:
+                st.page_link("pages/2_Review_Queue.py", label="Open Full Review Queue →", icon="🧐")
+            except Exception:
+                st.caption("Open Review Queue in the left sidebar to approve or reject flagged invoices.")
+
 
 # ---------------------------------------------------------------------------
-# A) Single invoice upload
+# A) Page Header & Progress Steps
+# ---------------------------------------------------------------------------
+has_processed = bool(st.session_state.get("bulk_demo_results") or st.session_state.get("last_single_result"))
+st.header("Upload & Process Invoices")
+st.caption("Upload supplier PDFs or run the synthetic demo invoice batch through the backend.")
+_render_step_strip(completed=has_processed)
+
+# ---------------------------------------------------------------------------
+# B) Single Invoice Upload Card
 # ---------------------------------------------------------------------------
 with st.container(border=True):
     st.subheader("A) Single Invoice Upload")
@@ -169,7 +277,7 @@ if single_saved:
     _render_single_result(single_saved["upload"], single_saved["process"])
 
 # ---------------------------------------------------------------------------
-# B) Bulk demo runner
+# C) Demo Dataset Bulk Runner Card
 # ---------------------------------------------------------------------------
 with st.container(border=True):
     st.subheader("B) Demo Dataset Bulk Runner")
@@ -200,15 +308,20 @@ with st.container(border=True):
         disabled=(existing_total > 0 and not confirm_duplicates),
     )
 
-    if run_bulk:
-        demo_paths = sorted(DEMO_INVOICES_DIR.glob("invoice_*.pdf"))
-        if not demo_paths:
-            st.warning("No demo PDFs found in data/invoices/.")
-        else:
-            total_files = len(demo_paths)
-            rows: list[dict[str, Any]] = []
-            failures: list[dict[str, str]] = []
+# ---------------------------------------------------------------------------
+# D) Invoice Data Table & E/F) Summary + Review Queue Cards
+# ---------------------------------------------------------------------------
+if run_bulk:
+    demo_paths = sorted(DEMO_INVOICES_DIR.glob("invoice_*.pdf"))
+    if not demo_paths:
+        st.warning("No demo PDFs found in data/invoices/.")
+    else:
+        total_files = len(demo_paths)
+        rows: list[dict[str, Any]] = []
+        failures: list[dict[str, str]] = []
 
+        with st.container(border=True):
+            st.subheader("Invoice Data Table")
             progress_bar = st.progress(0, text="Starting demo invoice batch...")
             table_placeholder = st.empty()
 
@@ -267,14 +380,16 @@ with st.container(border=True):
                         )
 
                     progress_bar.progress(idx / total_files, text=f"Processed {pdf_path.name} ({idx}/{total_files})")
-                    table_placeholder.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+                    _render_results_dataframe(rows, placeholder=table_placeholder)
 
-            st.session_state["bulk_demo_results"] = rows
-            st.session_state["bulk_demo_errors"] = failures
-            _render_bulk_summary(rows, failures)
-    else:
-        saved_rows = st.session_state.get("bulk_demo_results")
-        saved_failures = st.session_state.get("bulk_demo_errors", [])
-        if saved_rows:
-            st.dataframe(pd.DataFrame(saved_rows), width="stretch", hide_index=True)
-            _render_bulk_summary(saved_rows, saved_failures)
+        st.session_state["bulk_demo_results"] = rows
+        st.session_state["bulk_demo_errors"] = failures
+        _render_bulk_summary_and_flags(rows, failures)
+else:
+    saved_rows = st.session_state.get("bulk_demo_results")
+    saved_failures = st.session_state.get("bulk_demo_errors", [])
+    if saved_rows:
+        with st.container(border=True):
+            st.subheader("Invoice Data Table")
+            _render_results_dataframe(saved_rows)
+        _render_bulk_summary_and_flags(saved_rows, saved_failures)

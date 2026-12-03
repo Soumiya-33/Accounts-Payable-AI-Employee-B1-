@@ -30,25 +30,48 @@ GLOBAL_CSS = """
     font-size: 16px;
 }
 
+/* Centered max-w-6xl container with balanced outer padding and tight vertical rhythm */
+.block-container {
+    max-width: 1152px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 1.5rem 2rem 2.5rem 2rem !important;
+}
+
+[data-testid="stVerticalBlock"] {
+    gap: 0.9rem;
+}
+
 /* Clean white sidebar with subtle divider */
 section[data-testid="stSidebar"] {
     background-color: #FFFFFF;
     border-right: 1px solid #E5E7EB;
 }
 
-/* White rounded bordered cards */
+/* White rounded bordered cards with consistent p-6 feel */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background-color: #FFFFFF;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 14px !important;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    padding: 0.35rem 0.4rem;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    padding: 1.1rem 1.35rem !important;
 }
 
-/* Projector-ready high-contrast typography */
-h1, h2, h3 {
+/* Fluid, projector-ready high-contrast typography without squeezing */
+h1 {
     color: #0F172A !important;
+    font-size: clamp(1.55rem, 2.4vw, 2.05rem) !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.25rem !important;
+    overflow-wrap: break-word;
+}
+h2, h3 {
+    color: #0F172A !important;
+    font-size: clamp(1.15rem, 1.7vw, 1.4rem) !important;
+    line-height: 1.3 !important;
     letter-spacing: -0.01em;
+    overflow-wrap: break-word;
 }
 [data-testid="stMetricLabel"] {
     color: #64748B !important;
@@ -57,7 +80,7 @@ h1, h2, h3 {
 }
 [data-testid="stMetricValue"] {
     color: #0F172A !important;
-    font-size: 1.85rem !important;
+    font-size: 1.75rem !important;
     font-weight: 700 !important;
 }
 [data-testid="stCaptionContainer"] {
@@ -65,12 +88,24 @@ h1, h2, h3 {
     font-size: 0.88rem !important;
 }
 
+/* Horizontal overflow safety for wide tables */
+[data-testid="stDataFrame"] {
+    width: 100% !important;
+    overflow-x: auto !important;
+}
+
 /* Soft rounded buttons */
 .stButton > button {
     border-radius: 10px !important;
     font-weight: 600 !important;
     font-size: 0.95rem !important;
-    padding: 0.5rem 1rem !important;
+    padding: 0.5rem 1.1rem !important;
+}
+
+/* Tighten checkbox spacing with label */
+[data-testid="stCheckbox"] label {
+    gap: 0.45rem !important;
+    align-items: center !important;
 }
 
 /* Tabs readability */
@@ -94,7 +129,7 @@ def render_sidebar() -> None:
 
         st.markdown(
             f"<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;'>"
-            f"<span style='font-size:1.35rem;font-weight:700;color:#0F172A;'>🧾 AP AI Employee</span>"
+            f"<span style='font-size:1.3rem;font-weight:700;color:#0F172A;'>🧾 AP AI Employee</span>"
             f"<span style='background:{badge_bg};color:{badge_fg};padding:2px 10px;"
             f"border-radius:999px;font-weight:700;font-size:0.78rem;'>{badge_txt}</span>"
             f"</div>",
