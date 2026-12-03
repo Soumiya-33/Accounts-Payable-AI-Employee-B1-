@@ -11,7 +11,50 @@ import streamlit as st
 import api_client
 from api_client import ApiError
 
-GRAY_NOTE_STYLE = "color:#64748B;font-size:0.9rem;font-style:italic;"
+GRAY_NOTE_STYLE = "color:#64748B;font-size:0.92rem;font-style:italic;"
+
+DECISION_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
+    "AUTO_APPROVE": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "FLAG": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECT": ("#FEE2E2", "#B91C1C", "#FECACA"),
+}
+
+STATUS_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
+    "PROCESSED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "PAID_SCHEDULED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "Payment scheduled (simulated)": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "NEEDS_REVIEW": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECTED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "UPLOADED": ("#F1F5F9", "#334155", "#CBD5E1"),
+    "PROCESSING": ("#DBEAFE", "#1E40AF", "#BFDBFE"),
+}
+
+ACTION_BUTTON_CSS = """
+<style>
+div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
+  + div[data-testid="stHorizontalBlock"]
+  > div[data-testid="stColumn"]:nth-of-type(1) button {
+    background-color: #1F6F5B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #1F6F5B !important;
+}
+div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
+  + div[data-testid="stHorizontalBlock"]
+  > div[data-testid="stColumn"]:nth-of-type(2) button {
+    background-color: #FFFFFF !important;
+    color: #DC2626 !important;
+    border: 1.5px solid #DC2626 !important;
+}
+div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
+  + div[data-testid="stHorizontalBlock"]
+  > div[data-testid="stColumn"]:nth-of-type(3) button {
+    background-color: #F1F5F9 !important;
+    color: #334155 !important;
+    border: 1px solid #CBD5E1 !important;
+}
+</style>
+"""
 
 
 def _grey_note(text: str = "Not provided by backend yet") -> None:
@@ -24,11 +67,25 @@ def _format_status(status: str | None) -> str:
     return status or "-"
 
 
-def _load_all_needs_review() -> list[dict[str, Any]]:
+def _pill_html(label: str, palette: dict[str, tuple[str, str, str]], display: str | None = None) -> str:
+    bg, fg, border = palette.get(label, ("#F1F5F9", "#334155", "#CBD5E1"))
+    text = display or label or "-"
+    return (
+        f"<span style='background-color:{bg};color:{fg};border:1px solid {border};"
+        f"padding:3px 10px;border-radius:999px;font-weight:700;font-size:0.84rem;"
+        f"display:inline-block;white-space:nowrap;'>{escape(text)}</span>"
+    )
+
+
+def _render_badge(label: str, palette: dict[str, tuple[str, str, str]], display: str | None = None) -> None:
+    st.markdown(_pill_html(label, palette, display), unsafe_allow_html=True)
+
+
+def _load_all_invoices() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     page = 1
     while True:
-        res = api_client.list(status="NEEDS_REVIEW", page=page, page_size=100)
+        res = api_client.list(page=page, page_size=100)
         batch = res.get("items") or []
         items.extend(batch)
         total_pages = int(res.get("total_pages") or 0)
@@ -38,13 +95,88 @@ def _load_all_needs_review() -> list[dict[str, Any]]:
     return items
 
 
-def _style_rule_results(df: pd.DataFrame) -> Any:
-    def _highlight_failed(row: pd.Series) -> list[str]:
-        if not bool(row.get("passed", True)):
-            return ["background-color: #FEE2E2; color: #991B1B; font-weight: 600;" for _ in row]
-        return ["" for _ in row]
+def _render_queue_table(items: list[dict[str, Any]]) -> None:
+    rows_html: list[str] = []
+    for item in items:
+        dec = str(item.get("decision") or "-")
+        raw_stat = str(item.get("status") or "-")
+        stat_label = _format_status(raw_stat)
+        dec_pill = _pill_html(dec, DECISION_BADGE_COLORS) if dec != "-" else "-"
+        stat_pill = _pill_html(raw_stat, STATUS_BADGE_COLORS, stat_label) if raw_stat != "-" else "-"
+        rows_html.append(
+            "<tr style='border-bottom:1px solid #F1F5F9;'>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-weight:600;color:#0F172A;'>{escape(str(item.get('invoice_number') or '-'))}</td>"
+            f"<td style='padding:10px 12px;white-space:normal;word-break:break-word;min-width:180px;color:#334155;'>{escape(str(item.get('vendor_name') or '-'))}</td>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-weight:600;color:#0F172A;'>{escape(api_client.money(item.get('total')))}</td>"
+            f"<td style='padding:10px 12px;'>{dec_pill}</td>"
+            f"<td style='padding:10px 12px;'>{stat_pill}</td>"
+            f"<td style='padding:10px 12px;white-space:nowrap;color:#64748B;'>{escape(str(item.get('file_name') or '-'))}</td>"
+            "</tr>"
+        )
 
-    return df.style.apply(_highlight_failed, axis=1)
+    table_html = (
+        "<div style='overflow-x:auto;width:100%;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;'>"
+        "<thead style='background:#F8FAFC;border-bottom:1px solid #E5E7EB;color:#475569;font-size:0.82rem;text-transform:uppercase;'>"
+        "<tr>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>invoice_number</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>vendor_name</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>total</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>decision</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>status</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>file_name</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def _render_rule_results_table(rule_results: list[dict[str, Any]]) -> None:
+    rows_html: list[str] = []
+    for r in rule_results:
+        passed = bool(r.get("passed")) if r.get("passed") is not None else False
+        row_bg = "#FFFFFF" if passed else "#FEF2F2"
+        pass_badge = (
+            "<span style='background:#ECFDF5;color:#15803D;border:1px solid #BBF7D0;"
+            "padding:2px 9px;border-radius:999px;font-weight:700;font-size:0.8rem;'>✓ PASS</span>"
+            if passed
+            else "<span style='background:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;"
+            "padding:2px 9px;border-radius:999px;font-weight:700;font-size:0.8rem;'>✕ FAIL</span>"
+        )
+        sev = str(r.get("severity") or "-")
+        sev_pill = _pill_html(
+            sev,
+            {
+                "INFO": ("#F1F5F9", "#475569", "#CBD5E1"),
+                "FLAG": ("#FEF3C7", "#B45309", "#FDE68A"),
+                "REJECT": ("#FEE2E2", "#B91C1C", "#FECACA"),
+            },
+        )
+        rows_html.append(
+            f"<tr style='background:{row_bg};border-bottom:1px solid #F1F5F9;'>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-family:monospace;font-weight:600;color:#0F172A;'>{escape(str(r.get('code') or '-'))}</td>"
+            f"<td style='padding:10px 12px;'>{pass_badge}</td>"
+            f"<td style='padding:10px 12px;'>{sev_pill}</td>"
+            f"<td style='padding:10px 12px;white-space:normal;word-break:break-word;min-width:260px;color:#1E293B;line-height:1.4;'>"
+            f"{escape(str(r.get('message') or '-'))}</td>"
+            "</tr>"
+        )
+
+    html = (
+        "<div style='overflow-x:auto;width:100%;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;'>"
+        "<thead style='background:#F8FAFC;border-bottom:1px solid #E5E7EB;color:#475569;font-size:0.82rem;text-transform:uppercase;'>"
+        "<tr>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>code</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>passed</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>severity</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>message</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table></div>"
+    )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def _render_action_feedback() -> None:
@@ -77,15 +209,27 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     invoice_id = detail.get("invoice_id", "-")
     extraction = detail.get("extraction") or {}
     decision_obj = detail.get("decision") or {}
+    status_raw = str(detail.get("status") or "-")
+    decision_raw = str(decision_obj.get("decision") or "-")
 
     st.subheader(f"Invoice Detail: {invoice_id}")
-    top1, top2, top3 = st.columns(3)
-    top1.metric("Backend Status", _format_status(detail.get("status")))
-    top2.metric("Automated Decision", decision_obj.get("decision") or "-")
-    top3.metric("Required Approver", decision_obj.get("required_approver") or "None")
+    top1, top2, top3 = st.columns(3, gap="medium")
+    with top1:
+        st.caption("Backend Status")
+        _render_badge(status_raw, STATUS_BADGE_COLORS, _format_status(status_raw))
+    with top2:
+        st.caption("Automated Decision")
+        _render_badge(decision_raw, DECISION_BADGE_COLORS, decision_raw)
+    with top3:
+        st.caption("Required Approver")
+        st.markdown(
+            f"<span style='font-size:1.05rem;font-weight:700;color:#0F172A;'>"
+            f"{escape(str(decision_obj.get('required_approver') or 'None'))}</span>",
+            unsafe_allow_html=True,
+        )
 
     st.markdown("**Extracted Invoice Fields**")
-    f1, f2, f3 = st.columns(3)
+    f1, f2, f3 = st.columns(3, gap="medium")
     with f1:
         st.write(f"**File Name:** {detail.get('file_name') or '-'}")
         st.write(f"**Vendor Name:** {extraction.get('vendor_name') or '-'}")
@@ -99,13 +243,12 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
         st.write(f"**Bank Last 4:** {extraction.get('bank_account_last4') or '-'}")
         st.write(f"**Currency:** {extraction.get('currency') or '-'}")
 
-    m1, m2, m3 = st.columns(3)
+    m1, m2, m3 = st.columns(3, gap="medium")
     m1.metric("Subtotal", api_client.money(extraction.get("subtotal")))
     m2.metric("Tax Amount", api_client.money(extraction.get("tax_amount")))
     m3.metric("Total", api_client.money(extraction.get("total")))
 
-    warnings = extraction.get("extraction_warnings") or []
-    for warning in warnings:
+    for warning in extraction.get("extraction_warnings") or []:
         st.warning(warning)
 
     st.markdown("**Line Items**")
@@ -135,18 +278,7 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     st.markdown("**Validation Rule Results**")
     rule_results = decision_obj.get("rule_results") or []
     if rule_results:
-        rules_df = pd.DataFrame(
-            [
-                {
-                    "code": r.get("code") or "-",
-                    "passed": bool(r.get("passed")) if r.get("passed") is not None else False,
-                    "severity": r.get("severity") or "-",
-                    "message": r.get("message") or "-",
-                }
-                for r in rule_results
-            ]
-        )
-        st.dataframe(_style_rule_results(rules_df), width="stretch", hide_index=True)
+        _render_rule_results_table(rule_results)
     else:
         st.caption("No rule results returned.")
 
@@ -193,7 +325,6 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
 
 
 def _render_actions(invoice_id: str) -> None:
-    st.divider()
     st.subheader("Reviewer Actions")
 
     reviewer = st.text_input("Reviewer Name", value="Finance Manager", key=f"reviewer_{invoice_id}")
@@ -203,7 +334,8 @@ def _render_actions(invoice_id: str) -> None:
         key=f"comment_{invoice_id}",
     )
 
-    col_approve, col_reject, col_email = st.columns(3)
+    st.markdown("<div class='ap-review-actions-anchor'></div>", unsafe_allow_html=True)
+    col_approve, col_reject, col_email = st.columns(3, gap="medium")
 
     with col_approve:
         if st.button("Approve", type="primary", width="stretch", key=f"approve_{invoice_id}"):
@@ -267,6 +399,7 @@ def _render_actions(invoice_id: str) -> None:
                 st.error(api_client.friendly_error(exc))
 
 
+st.markdown(ACTION_BUTTON_CSS, unsafe_allow_html=True)
 st.header("Review Queue")
 st.caption("Inspect flagged invoices (NEEDS_REVIEW), verify deterministic rule results, and record human decisions.")
 
@@ -274,40 +407,63 @@ _render_action_feedback()
 
 try:
     with st.spinner("Loading review queue..."):
-        queue_items = _load_all_needs_review()
+        all_invoices = _load_all_invoices()
 except ApiError as exc:
     st.error(api_client.friendly_error(exc))
     st.stop()
 
-if not queue_items:
+pending_items = [item for item in all_invoices if item.get("status") == "NEEDS_REVIEW"]
+all_flagged = [item for item in all_invoices if item.get("decision") == "FLAG"]
+approved_items = [
+    item
+    for item in all_invoices
+    if item.get("decision") == "FLAG" and item.get("status") in ("PROCESSED", "PAID_SCHEDULED")
+]
+rejected_items = [item for item in all_invoices if item.get("status") == "REJECTED"]
+
+if not pending_items and not all_flagged and not rejected_items:
     st.info("No invoices currently have status NEEDS_REVIEW. Process demo or uploaded invoices first.")
     st.stop()
 
-left_col, right_col = st.columns([1.05, 1.45], gap="large")
+# 1) Full-width vertical card: Queue Tabs + Table + Selector
+with st.container(border=True):
+    st.subheader(f"Pending Review ({len(pending_items)})")
 
-with left_col:
-    st.subheader(f"Pending Review ({len(queue_items)})")
-    queue_table = pd.DataFrame(
-        [
-            {
-                "invoice_number": item.get("invoice_number") or "-",
-                "vendor_name": item.get("vendor_name") or "-",
-                "total": api_client.money(item.get("total")),
-                "decision": item.get("decision") or "-",
-                "file_name": item.get("file_name") or "-",
-            }
-            for item in queue_items
-        ]
+    tab_all, tab_pending, tab_approved, tab_rejected = st.tabs(
+        ["All flagged", "Pending", "Approved", "Rejected"]
     )
-    st.dataframe(queue_table, width="stretch", hide_index=True)
+    with tab_all:
+        if all_flagged:
+            _render_queue_table(all_flagged)
+        else:
+            st.caption("No flagged invoices.")
+    with tab_pending:
+        if pending_items:
+            _render_queue_table(pending_items)
+        else:
+            st.caption("No pending NEEDS_REVIEW invoices.")
+    with tab_approved:
+        if approved_items:
+            _render_queue_table(approved_items)
+        else:
+            st.caption("No approved flagged invoices yet.")
+    with tab_rejected:
+        if rejected_items:
+            _render_queue_table(rejected_items)
+        else:
+            st.caption("No rejected invoices.")
 
-    id_options = [item["invoice_id"] for item in queue_items]
+    selectable_items = pending_items or all_flagged or rejected_items
+    if not pending_items:
+        st.info("No invoices currently have status NEEDS_REVIEW.")
+
+    id_options = [item["invoice_id"] for item in selectable_items]
     labels_by_id = {
         item["invoice_id"]: (
             f"{item['invoice_id']} · {item.get('invoice_number') or '-'} · "
             f"{item.get('vendor_name') or 'Unknown Vendor'} · {api_client.money(item.get('total'))}"
         )
-        for item in queue_items
+        for item in selectable_items
     }
     selected_id = st.selectbox(
         "Select an invoice to inspect",
@@ -316,12 +472,16 @@ with left_col:
         key="review_selected_invoice_id",
     )
 
-with right_col:
-    try:
-        with st.spinner(f"Loading details for {selected_id}..."):
-            detail = api_client.get(selected_id)
-    except ApiError as exc:
-        st.error(api_client.friendly_error(exc))
-    else:
+# 2) Full-width vertical card: Invoice Detail + Rules Table
+try:
+    with st.spinner(f"Loading details for {selected_id}..."):
+        detail = api_client.get(selected_id)
+except ApiError as exc:
+    st.error(api_client.friendly_error(exc))
+else:
+    with st.container(border=True):
         _render_invoice_detail(detail)
+
+    # 3) Full-width vertical card: Reviewer Actions
+    with st.container(border=True):
         _render_actions(selected_id)
