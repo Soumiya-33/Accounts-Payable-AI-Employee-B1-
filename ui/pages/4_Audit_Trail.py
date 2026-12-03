@@ -56,7 +56,7 @@ def _render_actor_badge(actor: str) -> None:
     bg, fg = _actor_colors(actor)
     st.markdown(
         f"<span style='background-color:{bg};color:{fg};padding:3px 10px;"
-        f"border-radius:10px;font-weight:600;font-size:0.85rem;'>{escape(actor)}</span>",
+        f"border-radius:999px;font-weight:600;font-size:0.88rem;'>{escape(actor)}</span>",
         unsafe_allow_html=True,
     )
 
@@ -83,34 +83,35 @@ except ApiError as exc:
 if list_error is not None:
     st.warning(f"Could not load invoice list — {api_client.friendly_error(list_error)}")
 
-sel_col, txt_col = st.columns([1.4, 1])
+with st.container(border=True):
+    sel_col, txt_col = st.columns([1.4, 1])
 
-with sel_col:
-    if invoices:
-        id_options = [item["invoice_id"] for item in invoices]
-        labels = {
-            item["invoice_id"]: (
-                f"{item['invoice_id']} · {item.get('invoice_number') or '-'} · "
-                f"{item.get('vendor_name') or 'Unknown Vendor'} ({item.get('status') or '-'})"
+    with sel_col:
+        if invoices:
+            id_options = [item["invoice_id"] for item in invoices]
+            labels = {
+                item["invoice_id"]: (
+                    f"{item['invoice_id']} · {item.get('invoice_number') or '-'} · "
+                    f"{item.get('vendor_name') or 'Unknown Vendor'} ({item.get('status') or '-'})"
+                )
+                for item in invoices
+            }
+            dropdown_id = st.selectbox(
+                "Select an invoice",
+                options=id_options,
+                format_func=lambda inv_id: labels.get(inv_id, inv_id),
+                key="audit_selected_invoice_id",
             )
-            for item in invoices
-        }
-        dropdown_id = st.selectbox(
-            "Select an invoice",
-            options=id_options,
-            format_func=lambda inv_id: labels.get(inv_id, inv_id),
-            key="audit_selected_invoice_id",
-        )
-    else:
-        dropdown_id = ""
-        st.info("No invoices loaded yet. Process invoices on the Upload page or type an ID on the right.")
+        else:
+            dropdown_id = ""
+            st.info("No invoices loaded yet. Process invoices on the Upload page or type an ID on the right.")
 
-with txt_col:
-    typed_id = st.text_input(
-        "Or type an invoice_id",
-        placeholder="e.g. INV-DEMO-0029",
-        key="audit_typed_invoice_id",
-    ).strip()
+    with txt_col:
+        typed_id = st.text_input(
+            "Or type an invoice_id",
+            placeholder="e.g. INV-DEMO-0029",
+            key="audit_typed_invoice_id",
+        ).strip()
 
 target_id = typed_id or dropdown_id
 if not target_id:
@@ -129,25 +130,24 @@ except ApiError as exc:
     st.stop()
 
 events = sorted(audit_res.get("events") or [], key=lambda e: int(e.get("audit_id") or 0))
-st.subheader(f"Audit History: {audit_res.get('invoice_id', target_id)}")
 
 if not events:
     st.info(f"No audit events recorded yet for {target_id}.")
     st.stop()
 
-# Summary table
-table_rows = [
-    {
-        "audit_id": ev.get("audit_id"),
-        "created_at": _format_timestamp(ev.get("created_at")),
-        "event_type": ev.get("event_type") or "-",
-        "actor": ev.get("actor") or "-",
-    }
-    for ev in events
-]
-st.dataframe(_style_actor_column(pd.DataFrame(table_rows)), width="stretch", hide_index=True)
+with st.container(border=True):
+    st.subheader(f"Audit History: {audit_res.get('invoice_id', target_id)}")
+    table_rows = [
+        {
+            "audit_id": ev.get("audit_id"),
+            "created_at": _format_timestamp(ev.get("created_at")),
+            "event_type": ev.get("event_type") or "-",
+            "actor": ev.get("actor") or "-",
+        }
+        for ev in events
+    ]
+    st.dataframe(_style_actor_column(pd.DataFrame(table_rows)), width="stretch", hide_index=True)
 
-# Detailed chronological timeline with expandable JSON details
 st.subheader("Event Timeline")
 for ev in events:
     audit_id = ev.get("audit_id", "-")

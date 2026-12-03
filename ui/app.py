@@ -10,33 +10,98 @@ st.set_page_config(
     page_title="AP AI Employee",
     page_icon="🧾",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+GLOBAL_CSS = """
+<style>
+/* Hide Streamlit right-side deploy/toolbar actions while keeping stExpandSidebarButton visible */
+[data-testid="stDecoration"],
+[data-testid="stToolbarActions"],
+[data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"] {
+    display: none !important;
+}
+
+/* Light grey canvas matching clean SaaS dashboard */
+.stApp {
+    background-color: #F4F6F5;
+    color: #0F172A;
+    font-size: 16px;
+}
+
+/* Clean white sidebar with subtle divider */
+section[data-testid="stSidebar"] {
+    background-color: #FFFFFF;
+    border-right: 1px solid #E5E7EB;
+}
+
+/* White rounded bordered cards */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    padding: 0.35rem 0.4rem;
+}
+
+/* Projector-ready high-contrast typography */
+h1, h2, h3 {
+    color: #0F172A !important;
+    letter-spacing: -0.01em;
+}
+[data-testid="stMetricLabel"] {
+    color: #64748B !important;
+    font-size: 0.92rem !important;
+    font-weight: 600 !important;
+}
+[data-testid="stMetricValue"] {
+    color: #0F172A !important;
+    font-size: 1.85rem !important;
+    font-weight: 700 !important;
+}
+[data-testid="stCaptionContainer"] {
+    color: #64748B !important;
+    font-size: 0.88rem !important;
+}
+
+/* Soft rounded buttons */
+.stButton > button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    padding: 0.5rem 1rem !important;
+}
+
+/* Tabs readability */
+button[data-baseweb="tab"] {
+    font-size: 0.98rem !important;
+    font-weight: 600 !important;
+}
+</style>
+"""
+
+st.markdown(GLOBAL_CSS, unsafe_allow_html=True)
 
 
 def render_sidebar() -> None:
-    """Render shared sidebar title, mode badge, health check, and tagline."""
+    """Render clean sidebar with app icon + title, mode badge, and compact health dot."""
     with st.sidebar:
-        st.title("AP AI Employee")
+        mock_mode = api_client.is_mock_mode()
+        badge_bg = "#FEF3C7" if mock_mode else "#DCFCE7"
+        badge_fg = "#92400E" if mock_mode else "#166534"
+        badge_txt = "MOCK" if mock_mode else "LIVE"
+
+        st.markdown(
+            f"<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;'>"
+            f"<span style='font-size:1.35rem;font-weight:700;color:#0F172A;'>🧾 AP AI Employee</span>"
+            f"<span style='background:{badge_bg};color:{badge_fg};padding:2px 10px;"
+            f"border-radius:999px;font-weight:700;font-size:0.78rem;'>{badge_txt}</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
         st.caption("AI reads. Python decides. Humans judge.")
 
-        mock_mode = api_client.is_mock_mode()
-        if mock_mode:
-            st.markdown(
-                "<span style='background-color:#FEF3C7;color:#92400E;"
-                "padding:3px 10px;border-radius:12px;font-weight:600;font-size:0.85rem;'>"
-                "MOCK MODE</span>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                "<span style='background-color:#DCFCE7;color:#166534;"
-                "padding:3px 10px;border-radius:12px;font-weight:600;font-size:0.85rem;'>"
-                "LIVE MODE</span>",
-                unsafe_allow_html=True,
-            )
-
-        st.divider()
-        st.subheader("Backend Status")
         try:
             with st.spinner("Checking backend health..."):
                 health = api_client.health()
@@ -44,13 +109,13 @@ def render_sidebar() -> None:
             vendors_loaded = health.get("vendors_loaded")
             vendors_label = vendors_loaded if vendors_loaded is not None else "-"
             st.markdown(
-                "<span style='color:#15803D;font-weight:600;'>● Healthy</span>",
+                f"<span style='color:#15803D;font-weight:600;font-size:0.9rem;'>● Healthy</span> "
+                f"<span style='color:#64748B;font-size:0.85rem;'>({db_state} · {vendors_label} vendors)</span>",
                 unsafe_allow_html=True,
             )
-            st.caption(f"Database: {db_state} · Vendors: {vendors_label}")
         except api_client.ApiError as exc:
             st.markdown(
-                "<span style='color:#B91C1C;font-weight:600;'>● Unreachable</span>",
+                "<span style='color:#B91C1C;font-weight:600;font-size:0.9rem;'>● Unreachable</span>",
                 unsafe_allow_html=True,
             )
             st.caption(api_client.friendly_error(exc))
@@ -59,8 +124,6 @@ def render_sidebar() -> None:
             st.caption(f"API: {api_client.get_api_url()}")
 
 
-render_sidebar()
-
 pages = [
     st.Page("pages/1_Upload.py", title="Upload", icon="📤", default=True),
     st.Page("pages/2_Review_Queue.py", title="Review Queue", icon="🧐"),
@@ -68,6 +131,6 @@ pages = [
     st.Page("pages/4_Audit_Trail.py", title="Audit Trail", icon="📜"),
 ]
 
-nav = st.navigation(pages)
+nav = st.navigation(pages, position="sidebar", expanded=True)
+render_sidebar()
 nav.run()
-
