@@ -360,3 +360,58 @@ Person B's extraction layer is ready for backend integration when:
 - Fallback templates work without AI provider access.
 
 **Final responsibility boundary: Person B extracts and explains. Person C validates and decides. Person D presents the results. Person A maintains the source data and ground truth.**
+
+
+
+UPDATION : 
+Status: The backend is ready to receive extraction output. It has been tested with a fake extractor, not yet with your real module, so the first end-to-end run after your branch merges is the real integration test.
+
+1. Where your code plugs in
+
+The only integration point is backend/services/extraction_adapter.py.
+It imports extraction.reader.extract_invoice and calls extract_invoice(stored_path, invoice_id=..., file_name=...).
+stored_path is the server's saved copy, named <invoice_id>.pdf. The original filename is passed as file_name.
+Return a dict or a Pydantic model. The backend overwrites invoice_id and file_name itself, and fills empty defaults for line_items, field_confidence, grounding, evidence and extraction_warnings if they are missing or null.
+Your module is not on main yet, so until it merges, the backend returns a safe 503 on /process.
+
+2. Output schema: follow docs/DATA_CONTRACTS.md §3 and backend/models.py
+
+Use field_confidence (not confidence) and line_total (not amount), and include grounding, evidence, extraction_warnings and currency.
+Money values are two-decimal strings, never floats. Dates are YYYY-MM-DD.
+Missing values are null, never an empty string, zero or a guessed value.
+evidence values may be null, for example when po_number is null in invoice 0035. Note: the backend's ExtractionPayload model still needs this change, and I'll make it shortly. It doesn't block the current flow.
+
+3. Values that must be preserved exactly (tests depend on them)
+
+INV-DEMO-0035: po_number is null.
+INV-DEMO-0038: the malformed 13-character GSTIN, as printed.
+INV-DEMO-0039: the printed total 11170.00, unadjusted.
+Don't clean up or correct values. The backend rules catch these errors.
+
+4. Failure handling (agreed behavior)
+
+You never raise for a bad PDF or AI error. You return a payload with nulls, 0.0 confidence, and the first extraction_warnings entry starting with Extraction failed:.
+The backend detects exactly that prefix. Please keep it stable, since a change breaks detection.
+When it sees that prefix, the backend marks the invoice PROCESSING_FAILED, writes an audit event, and returns 503 EXTRACTION_FAILED to the UI. The invoice can be retried.
+I chose PROCESSING_FAILED instead of NEEDS_REVIEW because a blank payload gives a reviewer nothing to review, and the review endpoint only accepts NEEDS_REVIEW invoices.
+If your code does raise an unexpected exception, the backend treats it the same way.
+Nulls from a successful extraction (for example a missing PO) are not failures. The backend flags them through the specific rule (PO_MISSING, VENDOR_UNKNOWN), as the ground truth expects.
+
+5. Confidence
+
+LOW_CONFIDENCE fires only when a present field's score is below the threshold. A null field never triggers it.
+The threshold is currently 0.80, hardcoded in backend/rules.py. It still needs to become one shared value across our modules, so tell me what you use.
+
+6. Summaries and emails
+
+The backend will call summarize_case(), draft_vendor_email() and draft_approver_reminder() inside try/except, with template fallbacks.
+Please send the exact signatures (arguments and return types).
+Both fields you asked for are already in the decision JSON, and routing and payment scheduling are built and tested:
+required_approver: AP_EXECUTIVE, FINANCE_MANAGER or FINANCE_HEAD, and null for rejected invoices.
+payment_schedule: {invoice_due_date, statutory_deadline, recommended_pay_date, warnings}, and null for rejected invoices. statutory_deadline is always null for now, because the MSME rule isn't approved.
+The LLM never makes or overrides decisions. Only the Python rules produce AUTO_APPROVE, FLAG or REJECT.
+
+7. Do not
+
+Access the database or write to any file under data/.
+
