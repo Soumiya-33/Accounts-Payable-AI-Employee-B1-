@@ -61,6 +61,7 @@ def _load_exception_rule_counts(cache_key: tuple[Any, ...]) -> tuple[dict[str, i
 def _metric_card(col: Any, label: str, value: Any, caption: str) -> None:
     with col:
         with st.container(border=True):
+            st.markdown("<div class='ap-kpi-card'></div>", unsafe_allow_html=True)
             st.metric(label, value)
             st.caption(caption)
 

@@ -30,22 +30,34 @@ GLOBAL_CSS = """
     font-size: 16px;
 }
 
-/* Centered max-w-6xl container with balanced outer padding and tight vertical rhythm */
+/* Centered fluid workspace with balanced padding and no dead side voids */
 .block-container {
-    max-width: 1152px !important;
+    width: 100% !important;
+    max-width: 1280px !important;
     margin-left: auto !important;
     margin-right: auto !important;
-    padding: 1.5rem 2rem 2.5rem 2rem !important;
+    padding: 1.5rem 2rem 2rem 2rem !important;
 }
 
 [data-testid="stVerticalBlock"] {
-    gap: 0.9rem;
+    gap: 0.75rem;
 }
 
-/* Clean white sidebar with subtle divider */
+/* Thin, consistent anchored sidebar */
 section[data-testid="stSidebar"] {
     background-color: #FFFFFF;
     border-right: 1px solid #E5E7EB;
+    min-width: 240px !important;
+    max-width: 270px !important;
+}
+
+/* Equal-height horizontal KPI card rows */
+div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) {
+    align-items: stretch !important;
+}
+div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) > div[data-testid="stColumn"] > div,
+div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) div[data-testid="stVerticalBlockBorderWrapper"] {
+    height: 100% !important;
 }
 
 /* White rounded bordered cards with consistent p-6 feel */
@@ -54,7 +66,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border: 1px solid #E5E7EB !important;
     border-radius: 12px !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    padding: 1.1rem 1.35rem !important;
+    padding: 1.15rem 1.35rem !important;
 }
 
 /* Fluid, projector-ready high-contrast typography without squeezing */

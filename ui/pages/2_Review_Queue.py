@@ -13,20 +13,21 @@ from api_client import ApiError
 
 GRAY_NOTE_STYLE = "color:#64748B;font-size:0.92rem;font-style:italic;"
 
-DECISION_BADGE_COLORS: dict[str, tuple[str, str]] = {
-    "AUTO_APPROVE": ("#ECFDF5", "#15803D"),
-    "FLAG": ("#FEF3C7", "#B45309"),
-    "REJECT": ("#FEE2E2", "#B91C1C"),
+DECISION_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
+    "AUTO_APPROVE": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "FLAG": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECT": ("#FEE2E2", "#B91C1C", "#FECACA"),
 }
 
-STATUS_BADGE_COLORS: dict[str, tuple[str, str]] = {
-    "PROCESSED": ("#ECFDF5", "#15803D"),
-    "PAID_SCHEDULED": ("#ECFDF5", "#15803D"),
-    "NEEDS_REVIEW": ("#FEF3C7", "#B45309"),
-    "REJECTED": ("#FEE2E2", "#B91C1C"),
-    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C"),
-    "UPLOADED": ("#F1F5F9", "#334155"),
-    "PROCESSING": ("#DBEAFE", "#1E40AF"),
+STATUS_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
+    "PROCESSED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "PAID_SCHEDULED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "Payment scheduled (simulated)": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "NEEDS_REVIEW": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECTED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "UPLOADED": ("#F1F5F9", "#334155", "#CBD5E1"),
+    "PROCESSING": ("#DBEAFE", "#1E40AF", "#BFDBFE"),
 }
 
 ACTION_BUTTON_CSS = """
@@ -66,15 +67,18 @@ def _format_status(status: str | None) -> str:
     return status or "-"
 
 
-def _render_badge(label: str, palette: dict[str, tuple[str, str]], display: str | None = None) -> None:
-    bg, fg = palette.get(label, ("#F1F5F9", "#334155"))
+def _pill_html(label: str, palette: dict[str, tuple[str, str, str]], display: str | None = None) -> str:
+    bg, fg, border = palette.get(label, ("#F1F5F9", "#334155", "#CBD5E1"))
     text = display or label or "-"
-    st.markdown(
-        f"<span style='background-color:{bg};color:{fg};padding:4px 12px;"
-        f"border-radius:999px;font-weight:700;font-size:0.9rem;display:inline-block;'>"
-        f"{escape(text)}</span>",
-        unsafe_allow_html=True,
+    return (
+        f"<span style='background-color:{bg};color:{fg};border:1px solid {border};"
+        f"padding:3px 10px;border-radius:999px;font-weight:700;font-size:0.84rem;"
+        f"display:inline-block;white-space:nowrap;'>{escape(text)}</span>"
     )
+
+
+def _render_badge(label: str, palette: dict[str, tuple[str, str, str]], display: str | None = None) -> None:
+    st.markdown(_pill_html(label, palette, display), unsafe_allow_html=True)
 
 
 def _load_all_invoices() -> list[dict[str, Any]]:
@@ -92,52 +96,87 @@ def _load_all_invoices() -> list[dict[str, Any]]:
 
 
 def _render_queue_table(items: list[dict[str, Any]]) -> None:
-    df = pd.DataFrame(
-        [
+    rows_html: list[str] = []
+    for item in items:
+        dec = str(item.get("decision") or "-")
+        raw_stat = str(item.get("status") or "-")
+        stat_label = _format_status(raw_stat)
+        dec_pill = _pill_html(dec, DECISION_BADGE_COLORS) if dec != "-" else "-"
+        stat_pill = _pill_html(raw_stat, STATUS_BADGE_COLORS, stat_label) if raw_stat != "-" else "-"
+        rows_html.append(
+            "<tr style='border-bottom:1px solid #F1F5F9;'>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-weight:600;color:#0F172A;'>{escape(str(item.get('invoice_number') or '-'))}</td>"
+            f"<td style='padding:10px 12px;white-space:normal;word-break:break-word;min-width:180px;color:#334155;'>{escape(str(item.get('vendor_name') or '-'))}</td>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-weight:600;color:#0F172A;'>{escape(api_client.money(item.get('total')))}</td>"
+            f"<td style='padding:10px 12px;'>{dec_pill}</td>"
+            f"<td style='padding:10px 12px;'>{stat_pill}</td>"
+            f"<td style='padding:10px 12px;white-space:nowrap;color:#64748B;'>{escape(str(item.get('file_name') or '-'))}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        "<div style='overflow-x:auto;width:100%;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;'>"
+        "<thead style='background:#F8FAFC;border-bottom:1px solid #E5E7EB;color:#475569;font-size:0.82rem;text-transform:uppercase;'>"
+        "<tr>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>invoice_number</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>vendor_name</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>total</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>decision</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>status</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>file_name</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def _render_rule_results_table(rule_results: list[dict[str, Any]]) -> None:
+    rows_html: list[str] = []
+    for r in rule_results:
+        passed = bool(r.get("passed")) if r.get("passed") is not None else False
+        row_bg = "#FFFFFF" if passed else "#FEF2F2"
+        pass_badge = (
+            "<span style='background:#ECFDF5;color:#15803D;border:1px solid #BBF7D0;"
+            "padding:2px 9px;border-radius:999px;font-weight:700;font-size:0.8rem;'>✓ PASS</span>"
+            if passed
+            else "<span style='background:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;"
+            "padding:2px 9px;border-radius:999px;font-weight:700;font-size:0.8rem;'>✕ FAIL</span>"
+        )
+        sev = str(r.get("severity") or "-")
+        sev_pill = _pill_html(
+            sev,
             {
-                "invoice_number": item.get("invoice_number") or "-",
-                "vendor_name": item.get("vendor_name") or "-",
-                "total": api_client.money(item.get("total")),
-                "decision": item.get("decision") or "-",
-                "status": _format_status(item.get("status")),
-                "file_name": item.get("file_name") or "-",
-            }
-            for item in items
-        ]
+                "INFO": ("#F1F5F9", "#475569", "#CBD5E1"),
+                "FLAG": ("#FEF3C7", "#B45309", "#FDE68A"),
+                "REJECT": ("#FEE2E2", "#B91C1C", "#FECACA"),
+            },
+        )
+        rows_html.append(
+            f"<tr style='background:{row_bg};border-bottom:1px solid #F1F5F9;'>"
+            f"<td style='padding:10px 12px;white-space:nowrap;font-family:monospace;font-weight:600;color:#0F172A;'>{escape(str(r.get('code') or '-'))}</td>"
+            f"<td style='padding:10px 12px;'>{pass_badge}</td>"
+            f"<td style='padding:10px 12px;'>{sev_pill}</td>"
+            f"<td style='padding:10px 12px;white-space:normal;word-break:break-word;min-width:260px;color:#1E293B;line-height:1.4;'>"
+            f"{escape(str(r.get('message') or '-'))}</td>"
+            "</tr>"
+        )
+
+    html = (
+        "<div style='overflow-x:auto;width:100%;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;'>"
+        "<thead style='background:#F8FAFC;border-bottom:1px solid #E5E7EB;color:#475569;font-size:0.82rem;text-transform:uppercase;'>"
+        "<tr>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>code</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>passed</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>severity</th>"
+        "<th style='padding:10px 12px;white-space:nowrap;'>message</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table></div>"
     )
-
-    def _dec_style(val: Any) -> str:
-        bg, fg = DECISION_BADGE_COLORS.get(str(val or ""), ("", ""))
-        return f"background-color: {bg}; color: {fg}; font-weight: 700;" if bg else ""
-
-    def _stat_style(val: Any) -> str:
-        s = "PAID_SCHEDULED" if str(val or "") == "Payment scheduled (simulated)" else str(val or "")
-        bg, fg = STATUS_BADGE_COLORS.get(s, ("", ""))
-        return f"background-color: {bg}; color: {fg}; font-weight: 600;" if bg else ""
-
-    styled = df.style.map(_dec_style, subset=["decision"]).map(_stat_style, subset=["status"])
-    st.dataframe(
-        styled,
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "invoice_number": st.column_config.TextColumn("Invoice No", width="medium"),
-            "vendor_name": st.column_config.TextColumn("Vendor", width="large"),
-            "total": st.column_config.TextColumn("Total", width="small"),
-            "decision": st.column_config.TextColumn("Decision", width="small"),
-            "status": st.column_config.TextColumn("Status", width="medium"),
-            "file_name": st.column_config.TextColumn("File", width="medium"),
-        },
-    )
-
-
-def _style_rule_results(df: pd.DataFrame) -> Any:
-    def _highlight_failed(row: pd.Series) -> list[str]:
-        if not bool(row.get("passed", True)):
-            return ["background-color: #FEE2E2; color: #991B1B; font-weight: 600;" for _ in row]
-        return ["" for _ in row]
-
-    return df.style.apply(_highlight_failed, axis=1)
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def _render_action_feedback() -> None:
@@ -239,28 +278,7 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     st.markdown("**Validation Rule Results**")
     rule_results = decision_obj.get("rule_results") or []
     if rule_results:
-        rules_df = pd.DataFrame(
-            [
-                {
-                    "code": r.get("code") or "-",
-                    "passed": bool(r.get("passed")) if r.get("passed") is not None else False,
-                    "severity": r.get("severity") or "-",
-                    "message": r.get("message") or "-",
-                }
-                for r in rule_results
-            ]
-        )
-        st.dataframe(
-            _style_rule_results(rules_df),
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "code": st.column_config.TextColumn("Rule Code", width="medium"),
-                "passed": st.column_config.CheckboxColumn("Passed", width="small"),
-                "severity": st.column_config.TextColumn("Severity", width="small"),
-                "message": st.column_config.TextColumn("Message", width="large"),
-            },
-        )
+        _render_rule_results_table(rule_results)
     else:
         st.caption("No rule results returned.")
 

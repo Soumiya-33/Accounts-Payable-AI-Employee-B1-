@@ -15,19 +15,21 @@ from api_client import ApiError
 
 DEMO_INVOICES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "invoices"
 
-DECISION_BADGE_STYLES: dict[str, tuple[str, str]] = {
-    "AUTO_APPROVE": ("#ECFDF5", "#15803D"),
-    "FLAG": ("#FEF3C7", "#B45309"),
-    "REJECT": ("#FEE2E2", "#B91C1C"),
+DECISION_BADGE_STYLES: dict[str, tuple[str, str, str]] = {
+    "AUTO_APPROVE": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "FLAG": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECT": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "ERROR": ("#FEE2E2", "#B91C1C", "#FECACA"),
 }
 
-STATUS_TAG_STYLES: dict[str, tuple[str, str]] = {
-    "PROCESSED": ("#ECFDF5", "#15803D"),
-    "PAID_SCHEDULED": ("#ECFDF5", "#15803D"),
-    "NEEDS_REVIEW": ("#FEF3C7", "#B45309"),
-    "REJECTED": ("#FEE2E2", "#B91C1C"),
-    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C"),
-    "UPLOADED": ("#F1F5F9", "#334155"),
+STATUS_TAG_STYLES: dict[str, tuple[str, str, str]] = {
+    "PROCESSED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "PAID_SCHEDULED": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "Payment scheduled (simulated)": ("#ECFDF5", "#15803D", "#BBF7D0"),
+    "NEEDS_REVIEW": ("#FEF3C7", "#B45309", "#FDE68A"),
+    "REJECTED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "PROCESSING_FAILED": ("#FEE2E2", "#B91C1C", "#FECACA"),
+    "UPLOADED": ("#F1F5F9", "#334155", "#CBD5E1"),
 }
 
 PIPELINE_STEPS: tuple[str, ...] = (
@@ -76,12 +78,12 @@ def _format_status(status: str | None) -> str:
     return status or "-"
 
 
-def _render_pill(label: str, palette: dict[str, tuple[str, str]]) -> str:
-    bg, fg = palette.get(label, ("#F1F5F9", "#334155"))
+def _render_pill(label: str, palette: dict[str, tuple[str, str, str]]) -> str:
+    bg, fg, border = palette.get(label, ("#F1F5F9", "#334155", "#E2E8F0"))
     return (
-        f"<span style='background-color:{bg};color:{fg};padding:4px 12px;"
-        f"border-radius:999px;font-weight:700;font-size:0.88rem;display:inline-block;'>"
-        f"{escape(label)}</span>"
+        f"<span style='background-color:{bg};color:{fg};border:1px solid {border};"
+        f"padding:3px 10px;border-radius:999px;font-weight:700;font-size:0.82rem;"
+        f"display:inline-block;white-space:nowrap;'>{escape(label)}</span>"
     )
 
 
@@ -89,38 +91,53 @@ def _render_decision_badge(decision: str | None) -> None:
     st.markdown(_render_pill(decision or "UNKNOWN", DECISION_BADGE_STYLES), unsafe_allow_html=True)
 
 
-def _style_results_table(df: pd.DataFrame) -> Any:
-    def _decision_style(val: Any) -> str:
-        bg, fg = DECISION_BADGE_STYLES.get(str(val or ""), ("", ""))
-        return f"background-color: {bg}; color: {fg}; font-weight: 700;" if bg else ""
+def _build_results_table_html(rows: list[dict[str, Any]]) -> str:
+    header_cells = (
+        "<th>file_name</th>"
+        "<th>invoice_id</th>"
+        "<th>decision</th>"
+        "<th>status</th>"
+        "<th>required_approver</th>"
+        "<th>reasons</th>"
+    )
+    body_rows: list[str] = []
+    for row in rows:
+        dec = str(row.get("decision") or "-")
+        stat = str(row.get("status") or "-")
+        dec_badge = _render_pill(dec, DECISION_BADGE_STYLES) if dec != "-" else "-"
+        stat_badge = _render_pill(stat, STATUS_TAG_STYLES) if stat != "-" else "-"
+        body_rows.append(
+            "<tr>"
+            f"<td style='white-space:nowrap;font-weight:600;color:#0F172A;'>{escape(str(row.get('file_name') or '-'))}</td>"
+            f"<td style='white-space:nowrap;font-family:monospace;color:#334155;'>{escape(str(row.get('invoice_id') or '-'))}</td>"
+            f"<td>{dec_badge}</td>"
+            f"<td>{stat_badge}</td>"
+            f"<td style='white-space:nowrap;color:#334155;'>{escape(str(row.get('required_approver') or '-'))}</td>"
+            f"<td style='white-space:normal;word-break:break-word;min-width:260px;color:#334155;line-height:1.4;'>"
+            f"{escape(str(row.get('reasons') or '-'))}</td>"
+            "</tr>"
+        )
 
-    def _status_style(val: Any) -> str:
-        s = str(val or "")
-        if s == "Payment scheduled (simulated)":
-            s = "PAID_SCHEDULED"
-        bg, fg = STATUS_TAG_STYLES.get(s, ("", ""))
-        return f"background-color: {bg}; color: {fg}; font-weight: 600;" if bg else ""
-
-    return df.style.map(_decision_style, subset=["decision"]).map(_status_style, subset=["status"])
+    return (
+        "<div style='overflow-x:auto;width:100%;border:1px solid #E5E7EB;border-radius:10px;background:#FFFFFF;'>"
+        "<table style='width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left;'>"
+        "<thead style='background:#F8FAFC;border-bottom:1px solid #E5E7EB;color:#475569;font-size:0.82rem;text-transform:uppercase;'>"
+        f"<tr>{header_cells}</tr></thead>"
+        "<tbody style='divide-y:1px solid #F1F5F9;'>"
+        + "".join(
+            r.replace("<tr>", "<tr style='border-bottom:1px solid #F1F5F9;'>")
+            .replace("<td ", "<td style='padding:10px 12px;vertical-align:top;' ")
+            .replace("<td>", "<td style='padding:10px 12px;vertical-align:top;'>")
+            for r in body_rows
+        )
+        + "</tbody></table></div>"
+    ).replace("<th>", "<th style='padding:10px 12px;white-space:nowrap;'>")
 
 
 def _render_results_dataframe(rows: list[dict[str, Any]], placeholder: Any = None) -> None:
-    df = pd.DataFrame(rows)
-    styled = _style_results_table(df)
+    html = _build_results_table_html(rows)
     target = placeholder if placeholder is not None else st
-    target.dataframe(
-        styled,
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "file_name": st.column_config.TextColumn("File Name", width="medium"),
-            "invoice_id": st.column_config.TextColumn("Invoice ID", width="medium"),
-            "decision": st.column_config.TextColumn("Decision", width="small"),
-            "status": st.column_config.TextColumn("Status", width="medium"),
-            "required_approver": st.column_config.TextColumn("Required Approver", width="medium"),
-            "reasons": st.column_config.TextColumn("Reasons", width="large"),
-        },
-    )
+    target.markdown(html, unsafe_allow_html=True)
 
 
 def _render_single_result(upload_res: dict[str, Any], proc_res: dict[str, Any]) -> None:
@@ -136,9 +153,7 @@ def _render_single_result(upload_res: dict[str, Any], proc_res: dict[str, Any]) 
             st.markdown("**Status**")
             raw_status = str(proc_res.get("status") or "-")
             st.markdown(
-                _render_pill(_format_status(raw_status), {
-                    _format_status(k): v for k, v in STATUS_TAG_STYLES.items()
-                }),
+                _render_pill(_format_status(raw_status), STATUS_TAG_STYLES),
                 unsafe_allow_html=True,
             )
         with col3:
@@ -184,6 +199,7 @@ def _render_bulk_summary_and_flags(rows: list[dict[str, Any]], failures: list[di
         for col, label, value, caption, bg, border in cards:
             with col:
                 with st.container(border=True):
+                    st.markdown("<div class='ap-kpi-card'></div>", unsafe_allow_html=True)
                     st.metric(label, value)
                     st.markdown(
                         f"<div style='background:{bg};border:1px solid {border};border-radius:8px;"
@@ -216,10 +232,7 @@ def _render_bulk_summary_and_flags(rows: list[dict[str, Any]], failures: list[di
                 dec = str(item.get("decision") or "-")
                 stat = str(item.get("status") or "-")
                 dec_badge = _render_pill(dec, DECISION_BADGE_STYLES)
-                stat_badge = _render_pill(
-                    stat,
-                    {**STATUS_TAG_STYLES, _format_status("PAID_SCHEDULED"): STATUS_TAG_STYLES["PAID_SCHEDULED"]},
-                )
+                stat_badge = _render_pill(stat, STATUS_TAG_STYLES)
                 st.markdown(
                     f"<div style='border:1px solid #E5E7EB;border-radius:10px;padding:10px 14px;"
                     f"margin-bottom:8px;background:#FAFAFA;display:flex;align-items:center;"
