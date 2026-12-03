@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 _PROMPT_TEMPLATE = """You are reading a supplier invoice document. Extract ONLY the invoice fields listed below as a single valid JSON object.
 
 Return ONLY raw JSON. Do not wrap it in Markdown code fences and do not add any explanation.
@@ -46,6 +48,11 @@ Strict rules:
 --- INVOICE TEXT START ---
 {invoice_text}
 --- INVOICE TEXT END ---"""
+
+
+def get_prompt_hash() -> str:
+    """Return a SHA-256 hash of the extraction prompt template for cache versioning."""
+    return hashlib.sha256(_PROMPT_TEMPLATE.encode("utf-8")).hexdigest()
 
 
 def build_extraction_prompt(text: str) -> str:

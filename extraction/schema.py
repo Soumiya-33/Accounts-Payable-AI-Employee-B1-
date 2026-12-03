@@ -120,3 +120,34 @@ class ExtractedInvoice(BaseModel):
     grounding: dict[str, StrictBool]
     evidence: dict[str, NonEmptyStr | None]
     extraction_warnings: list[NonEmptyStr]
+
+
+class LLMLineItem(BaseModel):
+    """Raw line item shape accepted from LLM JSON before formatting normalization."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    description: str | None = None
+    quantity: str | int | float | Decimal | None = None
+    unit_price: str | int | float | Decimal | None = None
+    tax_rate: str | int | float | Decimal | None = None
+    line_total: str | int | float | Decimal | None = None
+
+
+class LLMInvoiceFields(BaseModel):
+    """Twelve invoice-only fields accepted from LLM JSON before post-processing."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    vendor_name: str | None = None
+    vendor_gstin: str | None = None
+    invoice_number: str | None = None
+    invoice_date: str | None = None
+    due_date: str | None = None
+    po_number: str | None = None
+    line_items: list[LLMLineItem] = []
+    subtotal: str | int | float | Decimal | None = None
+    tax_amount: str | int | float | Decimal | None = None
+    total: str | int | float | Decimal | None = None
+    bank_account_last4: str | int | None = None
+    currency: str | None = None
