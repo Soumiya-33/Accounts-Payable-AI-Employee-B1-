@@ -1,4 +1,10 @@
-"""PDF text extraction with Tesseract OCR fallback for scanned invoices."""
+"""PDF text extraction with Tesseract OCR fallback for scanned invoices.
+
+Known limitation: OCR confidence scoring uses binary source grounding
+(1.0 when grounded in extracted text, 0.0 when ungrounded) rather than
+per-character Tesseract OCR confidence scores, and does not emit
+OCR-specific extraction warnings.
+"""
 
 from __future__ import annotations
 
