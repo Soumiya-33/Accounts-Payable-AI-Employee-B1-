@@ -62,6 +62,26 @@ def money(value: Union[str, int, Decimal, None]) -> str:
     return f"Rs {quantized:,.2f}"
 
 
+def friendly_error(exc: ApiError) -> str:
+    """Return a beginner-friendly error message for common HTTP/API failures."""
+    if exc.status_code in (502, 503, 504) or exc.code in (
+        "CONNECTION_ERROR",
+        "TIMEOUT",
+        "DATABASE_UNAVAILABLE",
+    ):
+        return (
+            "Backend is unreachable (Render may be asleep — waking up, retry in 30s). "
+            f"[{exc.code}: {exc.detail}]"
+        )
+    if exc.status_code == 415 or exc.code in ("UNSUPPORTED_MEDIA_TYPE", "INVALID_PDF"):
+        return f"Not a valid PDF (415): Please upload a valid .pdf file. [{exc.detail}]"
+    if exc.status_code == 404 or exc.code == "NOT_FOUND":
+        return f"Not found (404): {exc.detail}"
+    if exc.status_code == 409 or exc.code == "INVALID_STATE":
+        return f"Action not allowed in the current state (409 / {exc.code}): {exc.detail}"
+    return f"{exc.code}: {exc.detail}"
+
+
 def _parse_error(response: requests.Response) -> ApiError:
     try:
         payload = response.json()
@@ -86,13 +106,13 @@ def _request(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         response = requests.request(method, url, timeout=REQUEST_TIMEOUT, **kwargs)
     except requests.Timeout as exc:
         raise ApiError(
-            f"Backend request timed out after {REQUEST_TIMEOUT}s.",
+            f"Backend request timed out after {REQUEST_TIMEOUT}s (waking up, retry in 30s).",
             "TIMEOUT",
             status_code=504,
         ) from exc
     except requests.RequestException as exc:
         raise ApiError(
-            f"Could not reach backend at {get_api_url()}: {exc}",
+            f"Could not reach backend at {get_api_url()} (waking up, retry in 30s): {exc}",
             "CONNECTION_ERROR",
             status_code=503,
         ) from exc
@@ -220,6 +240,7 @@ __all__ = [
     "ApiError",
     "REQUEST_TIMEOUT",
     "audit",
+    "friendly_error",
     "get",
     "get_invoice",
     "get_api_url",

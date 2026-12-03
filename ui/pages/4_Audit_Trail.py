@@ -75,12 +75,13 @@ st.caption("View the append-only chronological processing, review, and email his
 invoices: list[dict[str, Any]] = []
 list_error: ApiError | None = None
 try:
-    invoices = _load_all_invoices()
+    with st.spinner("Loading invoice list..."):
+        invoices = _load_all_invoices()
 except ApiError as exc:
     list_error = exc
 
 if list_error is not None:
-    st.warning(f"Could not load invoice list ({list_error.code}): {list_error.detail}")
+    st.warning(f"Could not load invoice list — {api_client.friendly_error(list_error)}")
 
 sel_col, txt_col = st.columns([1.4, 1])
 
@@ -116,12 +117,15 @@ if not target_id:
     st.stop()
 
 try:
-    audit_res = api_client.audit(target_id)
+    with st.spinner(f"Loading audit history for {target_id}..."):
+        audit_res = api_client.audit(target_id)
 except ApiError as exc:
     if exc.status_code == 404 or exc.code == "NOT_FOUND":
-        st.warning(f"Invoice '{target_id}' was not found (404). Please check the invoice ID and try again.")
+        st.warning(
+            f"Invoice '{target_id}' was not found (404). Please check the invoice ID and try again."
+        )
     else:
-        st.error(f"{exc.code}: {exc.detail}")
+        st.error(api_client.friendly_error(exc))
     st.stop()
 
 events = sorted(audit_res.get("events") or [], key=lambda e: int(e.get("audit_id") or 0))

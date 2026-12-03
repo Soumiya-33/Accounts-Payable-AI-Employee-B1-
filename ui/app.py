@@ -38,20 +38,22 @@ def render_sidebar() -> None:
         st.divider()
         st.subheader("Backend Status")
         try:
-            health = api_client.health()
-            db_state = health.get("database", "unknown")
-            vendors_loaded = health.get("vendors_loaded", 0)
+            with st.spinner("Checking backend health..."):
+                health = api_client.health()
+            db_state = health.get("database") or "unknown"
+            vendors_loaded = health.get("vendors_loaded")
+            vendors_label = vendors_loaded if vendors_loaded is not None else "-"
             st.markdown(
                 "<span style='color:#15803D;font-weight:600;'>● Healthy</span>",
                 unsafe_allow_html=True,
             )
-            st.caption(f"Database: {db_state} · Vendors: {vendors_loaded}")
+            st.caption(f"Database: {db_state} · Vendors: {vendors_label}")
         except api_client.ApiError as exc:
             st.markdown(
                 "<span style='color:#B91C1C;font-weight:600;'>● Unreachable</span>",
                 unsafe_allow_html=True,
             )
-            st.caption(f"{exc.code}: {exc.detail}")
+            st.caption(api_client.friendly_error(exc))
 
         if not mock_mode:
             st.caption(f"API: {api_client.get_api_url()}")

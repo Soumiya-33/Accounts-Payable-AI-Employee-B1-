@@ -138,10 +138,10 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
         rules_df = pd.DataFrame(
             [
                 {
-                    "code": r.get("code", "-"),
-                    "passed": bool(r.get("passed", False)),
-                    "severity": r.get("severity", "-"),
-                    "message": r.get("message", "-"),
+                    "code": r.get("code") or "-",
+                    "passed": bool(r.get("passed")) if r.get("passed") is not None else False,
+                    "severity": r.get("severity") or "-",
+                    "message": r.get("message") or "-",
                 }
                 for r in rule_results
             ]
@@ -180,6 +180,17 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     else:
         _grey_note("Not provided by backend yet")
 
+    existing_review = detail.get("review")
+    if isinstance(existing_review, dict) and existing_review:
+        st.markdown("**Latest Review Record**")
+        st.write(
+            f"**Outcome:** {existing_review.get('outcome') or '-'} · "
+            f"**Reviewer:** {existing_review.get('reviewer') or '-'} · "
+            f"**At:** {existing_review.get('reviewed_at') or '-'}"
+        )
+        if existing_review.get("comment"):
+            st.caption(f"Comment: {existing_review['comment']}")
+
 
 def _render_actions(invoice_id: str) -> None:
     st.divider()
@@ -200,19 +211,20 @@ def _render_actions(invoice_id: str) -> None:
                 st.error("Reviewer name is required.")
             else:
                 try:
-                    res = api_client.review(
-                        invoice_id,
-                        reviewer.strip(),
-                        "APPROVE",
-                        comment.strip() or None,
-                    )
+                    with st.spinner("Submitting approval..."):
+                        res = api_client.review(
+                            invoice_id,
+                            reviewer.strip(),
+                            "APPROVE",
+                            comment.strip() or None,
+                        )
                     st.session_state["review_action_feedback"] = {
                         "kind": "review",
                         **res,
                     }
                     st.rerun()
                 except ApiError as exc:
-                    st.error(f"{exc.code}: {exc.detail}")
+                    st.error(api_client.friendly_error(exc))
 
     with col_reject:
         if st.button("Reject", width="stretch", key=f"reject_{invoice_id}"):
@@ -222,19 +234,20 @@ def _render_actions(invoice_id: str) -> None:
                 st.error("A comment is required when rejecting an invoice.")
             else:
                 try:
-                    res = api_client.review(
-                        invoice_id,
-                        reviewer.strip(),
-                        "REJECT",
-                        comment.strip(),
-                    )
+                    with st.spinner("Submitting rejection..."):
+                        res = api_client.review(
+                            invoice_id,
+                            reviewer.strip(),
+                            "REJECT",
+                            comment.strip(),
+                        )
                     st.session_state["review_action_feedback"] = {
                         "kind": "review",
                         **res,
                     }
                     st.rerun()
                 except ApiError as exc:
-                    st.error(f"{exc.code}: {exc.detail}")
+                    st.error(api_client.friendly_error(exc))
 
     with col_email:
         if st.button(
@@ -243,14 +256,15 @@ def _render_actions(invoice_id: str) -> None:
             key=f"email_{invoice_id}",
         ):
             try:
-                res = api_client.send_email(invoice_id, "CORRECTION_REQUEST")
+                with st.spinner("Logging simulated vendor email..."):
+                    res = api_client.send_email(invoice_id, "CORRECTION_REQUEST")
                 st.session_state["review_action_feedback"] = {
                     "kind": "email",
                     **res,
                 }
                 st.rerun()
             except ApiError as exc:
-                st.error(f"{exc.code}: {exc.detail}")
+                st.error(api_client.friendly_error(exc))
 
 
 st.header("Review Queue")
@@ -259,9 +273,10 @@ st.caption("Inspect flagged invoices (NEEDS_REVIEW), verify deterministic rule r
 _render_action_feedback()
 
 try:
-    queue_items = _load_all_needs_review()
+    with st.spinner("Loading review queue..."):
+        queue_items = _load_all_needs_review()
 except ApiError as exc:
-    st.error(f"{exc.code}: {exc.detail}")
+    st.error(api_client.friendly_error(exc))
     st.stop()
 
 if not queue_items:
@@ -303,9 +318,10 @@ with left_col:
 
 with right_col:
     try:
-        detail = api_client.get(selected_id)
+        with st.spinner(f"Loading details for {selected_id}..."):
+            detail = api_client.get(selected_id)
     except ApiError as exc:
-        st.error(f"{exc.code}: {exc.detail}")
+        st.error(api_client.friendly_error(exc))
     else:
         _render_invoice_detail(detail)
         _render_actions(selected_id)

@@ -115,7 +115,7 @@ if st.button("Upload and process", type="primary", disabled=(uploaded_file is No
                 "process": proc_res,
             }
         except ApiError as exc:
-            st.error(f"Failed ({exc.code}): {exc.detail}")
+            st.error(api_client.friendly_error(exc))
 
 single_saved = st.session_state.get("last_single_result")
 if single_saved:
@@ -131,10 +131,11 @@ st.subheader("B) Demo Dataset Bulk Runner")
 existing_total = 0
 list_check_error: str | None = None
 try:
-    existing = api_client.list(page=1, page_size=1)
-    existing_total = int(existing.get("total_items", 0))
+    with st.spinner("Checking existing invoices..."):
+        existing = api_client.list(page=1, page_size=1)
+    existing_total = int(existing.get("total_items") or 0)
 except ApiError as exc:
-    list_check_error = f"Could not check existing invoices ({exc.code}): {exc.detail}"
+    list_check_error = api_client.friendly_error(exc)
 
 if list_check_error:
     st.warning(list_check_error)
@@ -153,74 +154,77 @@ run_bulk = st.button(
 )
 
 if run_bulk:
-    demo_paths = [DEMO_INVOICES_DIR / f"invoice_{i:04d}.pdf" for i in range(1, 41)]
-    total_files = len(demo_paths)
-    rows: list[dict[str, Any]] = []
-    failures: list[dict[str, str]] = []
+    demo_paths = sorted(DEMO_INVOICES_DIR.glob("invoice_*.pdf"))
+    if not demo_paths:
+        st.warning("No demo PDFs found in data/invoices/.")
+    else:
+        total_files = len(demo_paths)
+        rows: list[dict[str, Any]] = []
+        failures: list[dict[str, str]] = []
 
-    progress_bar = st.progress(0, text="Starting demo invoice batch...")
-    table_placeholder = st.empty()
+        progress_bar = st.progress(0, text="Starting demo invoice batch...")
+        table_placeholder = st.empty()
 
-    for idx, pdf_path in enumerate(demo_paths, start=1):
-        try:
-            if not pdf_path.exists():
-                raise FileNotFoundError(f"Missing demo PDF: {pdf_path.name}")
-            pdf_bytes = pdf_path.read_bytes()
-            up_res = api_client.upload(pdf_path.name, pdf_bytes)
-            proc_res = api_client.process(up_res["invoice_id"])
-            rows.append(
-                {
-                    "file_name": pdf_path.name,
-                    "invoice_id": proc_res.get("invoice_id", up_res["invoice_id"]),
-                    "decision": proc_res.get("decision", "-"),
-                    "status": _format_status(proc_res.get("status")),
-                    "required_approver": proc_res.get("required_approver") or "-",
-                    "reasons": "; ".join(proc_res.get("reasons") or []) or "-",
-                }
-            )
-        except ApiError as exc:
-            failures.append(
-                {
-                    "file_name": pdf_path.name,
-                    "code": exc.code,
-                    "detail": exc.detail,
-                }
-            )
-            rows.append(
-                {
-                    "file_name": pdf_path.name,
-                    "invoice_id": "-",
-                    "decision": "ERROR",
-                    "status": exc.code,
-                    "required_approver": "-",
-                    "reasons": exc.detail,
-                }
-            )
-        except OSError as exc:
-            failures.append(
-                {
-                    "file_name": pdf_path.name,
-                    "code": "FILE_ERROR",
-                    "detail": str(exc),
-                }
-            )
-            rows.append(
-                {
-                    "file_name": pdf_path.name,
-                    "invoice_id": "-",
-                    "decision": "ERROR",
-                    "status": "FILE_ERROR",
-                    "required_approver": "-",
-                    "reasons": str(exc),
-                }
-            )
+        with st.spinner("Uploading and processing demo invoices..."):
+            for idx, pdf_path in enumerate(demo_paths, start=1):
+                try:
+                    pdf_bytes = pdf_path.read_bytes()
+                    up_res = api_client.upload(pdf_path.name, pdf_bytes)
+                    proc_res = api_client.process(up_res["invoice_id"])
+                    rows.append(
+                        {
+                            "file_name": pdf_path.name,
+                            "invoice_id": proc_res.get("invoice_id") or up_res.get("invoice_id") or "-",
+                            "decision": proc_res.get("decision") or "-",
+                            "status": _format_status(proc_res.get("status")),
+                            "required_approver": proc_res.get("required_approver") or "-",
+                            "reasons": "; ".join(proc_res.get("reasons") or []) or "-",
+                        }
+                    )
+                except ApiError as exc:
+                    friendly_msg = api_client.friendly_error(exc)
+                    failures.append(
+                        {
+                            "file_name": pdf_path.name,
+                            "code": exc.code,
+                            "detail": friendly_msg,
+                        }
+                    )
+                    rows.append(
+                        {
+                            "file_name": pdf_path.name,
+                            "invoice_id": "-",
+                            "decision": "ERROR",
+                            "status": exc.code,
+                            "required_approver": "-",
+                            "reasons": friendly_msg,
+                        }
+                    )
+                except OSError as exc:
+                    failures.append(
+                        {
+                            "file_name": pdf_path.name,
+                            "code": "FILE_ERROR",
+                            "detail": str(exc),
+                        }
+                    )
+                    rows.append(
+                        {
+                            "file_name": pdf_path.name,
+                            "invoice_id": "-",
+                            "decision": "ERROR",
+                            "status": "FILE_ERROR",
+                            "required_approver": "-",
+                            "reasons": str(exc),
+                        }
+                    )
 
-        progress_bar.progress(idx / total_files, text=f"Processed {pdf_path.name} ({idx}/{total_files})")
-        table_placeholder.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+                progress_bar.progress(idx / total_files, text=f"Processed {pdf_path.name} ({idx}/{total_files})")
+                table_placeholder.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
-    st.session_state["bulk_demo_results"] = rows
-    st.session_state["bulk_demo_errors"] = failures
-    _render_bulk_summary(rows, failures)
+        st.session_state["bulk_demo_results"] = rows
+        st.session_state["bulk_demo_errors"] = failures
+        _render_bulk_summary(rows, failures)
 else:
     saved_rows = st.session_state.get("bulk_demo_results")
     saved_failures = st.session_state.get("bulk_demo_errors", [])

@@ -14,7 +14,6 @@ import uuid
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 GROUND_TRUTH_PATH = PROJECT_ROOT / "data" / "ground_truth.json"
-VENDORS_CSV_PATH = PROJECT_ROOT / "data" / "vendors.csv"
 
 MONEY_QUANT = Decimal("0.01")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -92,10 +91,16 @@ def _load_ground_truth() -> dict[str, Any]:
 
 
 def _count_vendors() -> int:
-    if not VENDORS_CSV_PATH.exists():
-        return 10
-    lines = [ln for ln in VENDORS_CSV_PATH.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    return max(0, len(lines) - 1)
+    gt = _load_ground_truth()
+    if not gt:
+        return 0
+    registered = {
+        (entry.get("expected_extraction") or {}).get("vendor_name")
+        for entry in gt.values()
+        if "VENDOR_UNKNOWN" not in (entry.get("expected_codes") or [])
+    }
+    registered.discard(None)
+    return len(registered)
 
 
 def _append_audit(invoice_id: str, event_type: str, actor: str, details: dict[str, Any]) -> None:
@@ -313,6 +318,8 @@ def upload(file_name: str, file_bytes: bytes) -> dict[str, Any]:
     safe_name = Path(file_name or "invoice.pdf").name
     if not safe_name.lower().endswith(".pdf"):
         raise ApiError("Only PDF files are accepted.", "UNSUPPORTED_MEDIA_TYPE", status_code=415)
+    if not file_bytes.startswith(b"%PDF-"):
+        raise ApiError("The uploaded file is not a valid PDF file.", "INVALID_PDF", status_code=415)
 
     invoice_id = _next_invoice_id(safe_name)
     _STATE["invoices"][invoice_id] = {

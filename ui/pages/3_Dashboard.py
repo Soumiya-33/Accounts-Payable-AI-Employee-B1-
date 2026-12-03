@@ -47,7 +47,7 @@ def _load_exception_rule_counts(cache_key: tuple[Any, ...]) -> tuple[dict[str, i
         try:
             detail = api_client.get(inv_id)
         except ApiError as exc:
-            errors.append(f"{inv_id}: {exc.code} — {exc.detail}")
+            errors.append(f"{inv_id}: {api_client.friendly_error(exc)}")
             continue
         rule_results = ((detail.get("decision") or {}).get("rule_results")) or []
         for rule in rule_results:
@@ -69,9 +69,10 @@ with refresh_col:
         st.rerun()
 
 try:
-    stats_data = api_client.stats()
+    with st.spinner("Loading dashboard statistics..."):
+        stats_data = api_client.stats()
 except ApiError as exc:
-    st.error(f"{exc.code}: {exc.detail}")
+    st.error(api_client.friendly_error(exc))
     st.stop()
 
 total_invoices = int(stats_data.get("total_invoices") or 0)
@@ -199,9 +200,10 @@ cache_key = (
     rejected_count,
 )
 try:
-    rule_counts, inspected_count, detail_errors = _load_exception_rule_counts(cache_key)
+    with st.spinner("Loading exception breakdown..."):
+        rule_counts, inspected_count, detail_errors = _load_exception_rule_counts(cache_key)
 except ApiError as exc:
-    st.error(f"Could not load exception details ({exc.code}): {exc.detail}")
+    st.error(f"Could not load exception details — {api_client.friendly_error(exc)}")
 else:
     if detail_errors:
         st.warning(f"Could not inspect {len(detail_errors)} exception invoice(s): " + "; ".join(detail_errors))
