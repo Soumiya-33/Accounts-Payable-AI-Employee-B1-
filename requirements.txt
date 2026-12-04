@@ -5,3 +5,10 @@ pillow>=10.4.0
 pymupdf>=1.24.0
 pandas>=2.2.0
 pytest>=8.3.0
+
+# Person B: PDF OCR, schema validation, and LLM extraction
+pytesseract>=0.3.13
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+google-genai>=1.0.0
+groq>=0.11.0
