@@ -34,6 +34,7 @@ from extraction.grounding import (
 from extraction.llm import GEMINI_MODEL, GROQ_MODEL, LLMError, ask_llm
 from extraction.prompts import build_extraction_prompt, get_prompt_hash
 from extraction.schema import ExtractedInvoice, LLMInvoiceFields
+from extraction.settings import CACHE_DIR, REPO_ROOT
 
 try:
     import pytesseract
@@ -46,8 +47,6 @@ MIN_TEXT_CHARS = 50
 OCR_DPI = 400
 OCR_TESSERACT_CONFIG = "--oem 3 --psm 4"
 OCR_VERSION = "400-rgb-psm4"
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = REPO_ROOT / "data" / "cache"
 
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
