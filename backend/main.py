@@ -5,7 +5,11 @@ from pydantic import BaseModel, Field
 
 from backend.rules import find_vendor
 
+import logging
+from contextlib import asynccontextmanager
 
+from backend.db import get_db, BASE_DIR, init_db
+from backend.load_data import seed_if_empty
 
 import math
 from typing import Literal, Optional
@@ -29,12 +33,24 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import JSONResponse
 
 from backend.db import get_db, BASE_DIR
+logger = logging.getLogger("ap_backend")
 
+
+@asynccontextmanager
+async def lifespan(app):
+    init_db()  # safe to repeat: CREATE TABLE IF NOT EXISTS
+    try:
+        seed_if_empty()
+    except Exception:
+        # Keep the API up; /health will show vendors_loaded = 0.
+        logger.exception("Reference data seeding failed.")
+    yield
 
 app = FastAPI(
     title="Accounts Payable AI Employee",
     description="AI-assisted invoice processing backend",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan =lifespan,
 )
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):

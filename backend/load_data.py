@@ -176,7 +176,30 @@ def load_all_data():
 
     finally:
         conn.close()
+def seed_if_empty() -> bool:
+    """Load reference CSVs only when the reference tables are empty.
 
+    Returns True if data was loaded, False if tables already had data.
+    """
+    conn = get_connection()
+    try:
+        existing = conn.execute(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM vendors) +
+                (SELECT COUNT(*) FROM purchase_orders) +
+                (SELECT COUNT(*) FROM purchase_order_lines) +
+                (SELECT COUNT(*) FROM receipts) AS total
+            """
+        ).fetchone()["total"]
+    finally:
+        conn.close()
+
+    if existing > 0:
+        return False
+
+    load_all_data()
+    return True
 
 if __name__ == "__main__":
     load_all_data()
