@@ -181,3 +181,64 @@ Audit logging	                    backend/audit.py	                             
 FastAPI endpoints                   	backend/main.py                                      	Partially implemented
 
 
+
+UPDATION :
+Status: All endpoints on the contract are implemented and tested against a temp DB. /docs (Swagger) is available automatically when the server runs. Pending on my side: startup seeding and the Render deploy, so use a locally running server for now.
+
+1. Basics
+
+Base URL: http://127.0.0.1:8000. Use /docs to try every endpoint.
+Use the API only; never open the SQLite file.
+Money values are decimal strings. Parse them as Decimal, not float.
+Invoice IDs from upload are random (INV- plus 12 hex characters), not INV-DEMO-0001. Always use the invoice_id returned by the upload call.
+
+2. Error format (every error)
+
+json
+{"detail": "Safe message to show", "code": "MACHINE_CODE"}
+Status	Codes
+400	EMPTY_FILE
+404	INVOICE_NOT_FOUND
+409	INVALID_STATE, ALREADY_PROCESSING
+413	FILE_TOO_LARGE
+415	UNSUPPORTED_MEDIA_TYPE, INVALID_PDF
+422	VALIDATION_ERROR
+500	UPLOAD_FAILED, PROCESSING_FAILED, INTERNAL_ERROR
+503	EXTRACTION_FAILED, DATABASE_UNAVAILABLE
+
+Branch on code, and show detail to the user.
+
+3. Endpoints
+
+GET /health: {status, database, vendors_loaded}
+POST /invoices/upload: multipart field file (PDF only). Returns 201 with {invoice_id, file_name, status: "UPLOADED", message}.
+POST /invoices/{id}/process: no body. Returns {invoice_id, decision, status, reasons, rule_results, required_approver, payment_schedule}.
+It is repeat-safe: calling it again returns the existing result and creates nothing new.
+It currently returns 503 EXTRACTION_FAILED until Person B's module is connected. Please handle this in the UI. The invoice then shows PROCESSING_FAILED and can be retried.
+It runs synchronously, so use a long timeout and a spinner.
+GET /invoices: query page (default 1), page_size (1 to 100, default 20), status and decision (exact values only). Returns {items, page, page_size, total_items, total_pages}, not a bare array. A bad filter value returns 422.
+GET /invoices/{id}: {invoice_id, file_name, status, extraction, decision, review}. Any of extraction, decision and review can be null. review is the latest review.
+POST /invoices/{id}/review: body {reviewer, outcome, comment?}.
+outcome is APPROVE, REJECT or REQUEST_CORRECTION.
+It returns 201 with {review_id, invoice_id, reviewer, outcome, comment, reviewed_at, status}.
+Only NEEDS_REVIEW invoices can be reviewed (otherwise 409).
+APPROVE sets the status to PROCESSED, REJECT sets it to REJECTED, and REQUEST_CORRECTION keeps it as NEEDS_REVIEW (so it can be reviewed again).
+GET /stats: {total_invoices, by_decision, by_status, total_invoice_value, flagged_invoice_value, money_protected}.
+GET /audit/{id}: {invoice_id, events: [{audit_id, event_type, actor, details, created_at}]}, in chronological order.
+POST /invoices/{id}/send-email: body {email_type}, one of APPROVAL_NOTIFICATION, CORRECTION_REQUEST, PAYMENT_SCHEDULED.
+It is a simulation only. Label it "Simulated" in the UI, because no real email is sent.
+A 409 means the email type isn't valid for the invoice's current state.
+
+4. Enums
+
+Decision: AUTO_APPROVE, FLAG, REJECT.
+Status: UPLOADED, PROCESSING, PROCESSED, NEEDS_REVIEW, REJECTED, PAID_SCHEDULED, PROCESSING_FAILED.
+Approver: AP_EXECUTIVE, FINANCE_MANAGER, FINANCE_HEAD. It is null for rejected invoices.
+
+5. Display rules
+
+payment_schedule is null for rejected invoices. statutory_deadline is always null for now, because the MSME rule isn't approved. Show warnings as they come.
+by_decision is the automated decision and never changes after a human review. Show the human outcome from review separately.
+money_protected is null on purpose. Don't show it as savings. flagged_invoice_value is the total value of flagged and rejected invoices, so label it exactly that.
+Don't show local file paths or full bank numbers. The API never returns them.
+
