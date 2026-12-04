@@ -12,3 +12,11 @@ pydantic>=2.0.0
 python-dotenv>=1.0.0
 google-genai>=1.0.0
 groq>=0.11.0
+# person c : backend 
+
+fastapi
+uvicorn
+python-multipart
+pydantic
+httpx
+rapidfuzz
