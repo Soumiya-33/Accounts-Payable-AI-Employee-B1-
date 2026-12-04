@@ -290,8 +290,18 @@ def _fallback_gt_entry(file_name: str, invoice_id: str) -> dict[str, Any]:
             "bank_account_last4": None,
             "currency": "INR",
             "field_confidence": {},
-            "grounding": {},
-            "evidence": {},
+            "grounding": {
+                "invoice_number": False,
+                "vendor_gstin": False,
+                "po_number": False,
+                "total": False,
+            },
+            "evidence": {
+                "invoice_number": None,
+                "vendor_gstin": None,
+                "po_number": None,
+                "total": None,
+            },
             "extraction_warnings": [
                 f"No ground-truth fixture found for '{file_name}' in mock mode."
             ],
@@ -372,6 +382,21 @@ def process(invoice_id: str) -> dict[str, Any]:
     extraction = deepcopy(gt_entry["expected_extraction"])
     extraction["invoice_id"] = invoice_id
     extraction["file_name"] = inv["file_name"]
+
+    grounding = extraction.setdefault("grounding", {})
+    evidence = extraction.setdefault("evidence", {})
+    evidence_prefixes = {
+        "invoice_number": "Invoice No",
+        "vendor_gstin": "GSTIN",
+        "po_number": "PO Number",
+        "total": "Total",
+    }
+    for field_key, prefix in evidence_prefixes.items():
+        val = extraction.get(field_key)
+        if field_key not in grounding:
+            grounding[field_key] = val is not None
+        if field_key not in evidence:
+            evidence[field_key] = f"{prefix}: {val}" if val is not None else None
 
     decision_val = gt_entry["expected_decision"]
     expected_codes = [str(c) for c in gt_entry.get("expected_codes", [])]

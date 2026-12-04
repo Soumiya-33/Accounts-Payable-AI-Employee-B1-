@@ -164,12 +164,62 @@ def _render_action_feedback() -> None:
         )
 
 
+def _ext_text(value: Any) -> str:
+    if value is None:
+        return "Not printed"
+    cleaned = str(value).strip()
+    return cleaned if cleaned else "Not printed"
+
+
+def _render_trusted_field(
+    field_label: str,
+    value: Any,
+    field_key: str,
+    grounding: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    display_val = _ext_text(value)
+    is_grounded = bool(grounding.get(field_key))
+    ev_raw = evidence.get(field_key)
+    ev_text = str(ev_raw).strip() if ev_raw is not None and str(ev_raw).strip() else None
+
+    if is_grounded:
+        trust_md = ":green[:material/check_circle:] Found in document"
+    else:
+        trust_md = ":orange[:material/warning:] Could not verify"
+
+    st.write(f"**{field_label}:** {display_val}")
+    if ev_text:
+        st.caption(trust_md, help=ev_text)
+    else:
+        st.caption(trust_md)
+
+
+def _split_email_draft(raw_draft: str) -> tuple[str | None, str]:
+    text = raw_draft.strip()
+    if not text:
+        return (None, "")
+    lines = text.splitlines()
+    first_line = lines[0].strip()
+    if first_line.lower().startswith("subject:"):
+        subject = first_line.split(":", 1)[1].strip()
+        rest = "\n".join(lines[1:]).lstrip("\n").strip()
+        return (subject or None, rest)
+    if "\n\n" in text:
+        head, tail = text.split("\n\n", 1)
+        if head.strip().lower().startswith("subject:"):
+            return (head.split(":", 1)[1].strip() or None, tail.strip())
+    return (None, text)
+
+
 def _render_invoice_detail(detail: dict[str, Any]) -> None:
     invoice_id = detail.get("invoice_id", "-")
     extraction = detail.get("extraction") or {}
     decision_obj = detail.get("decision") or {}
     status_raw = str(detail.get("status") or "-")
     decision_raw = str(decision_obj.get("decision") or "-")
+    grounding = extraction.get("grounding") or {}
+    evidence = extraction.get("evidence") or {}
 
     st.subheader(f"Invoice {invoice_id}")
     top1, top2, top3 = st.columns(3, gap="medium")
@@ -190,34 +240,64 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
     st.markdown("**Invoice details**")
     f1, f2, f3 = st.columns(3, gap="medium")
     with f1:
-        st.write(f"**Vendor:** {extraction.get('vendor_name') or '-'}")
-        st.write(f"**GSTIN:** {extraction.get('vendor_gstin') or '-'}")
-        st.write(f"**Currency:** {extraction.get('currency') or '-'}")
+        st.write(f"**Vendor:** {_ext_text(extraction.get('vendor_name'))}")
+        _render_trusted_field("GSTIN", extraction.get("vendor_gstin"), "vendor_gstin", grounding, evidence)
+        st.write(f"**Currency:** {_ext_text(extraction.get('currency'))}")
     with f2:
-        st.write(f"**Invoice No.:** {extraction.get('invoice_number') or '-'}")
-        st.write(f"**Invoice date:** {extraction.get('invoice_date') or '-'}")
-        st.write(f"**Due date:** {extraction.get('due_date') or '-'}")
+        _render_trusted_field("Invoice No.", extraction.get("invoice_number"), "invoice_number", grounding, evidence)
+        st.write(f"**Invoice date:** {_ext_text(extraction.get('invoice_date'))}")
+        st.write(f"**Due date:** {_ext_text(extraction.get('due_date'))}")
     with f3:
-        st.write(f"**Purchase order:** {extraction.get('po_number') or '-'}")
-        st.write(f"**Bank last 4:** {extraction.get('bank_account_last4') or '-'}")
+        _render_trusted_field("Purchase order", extraction.get("po_number"), "po_number", grounding, evidence)
+        st.write(f"**Bank last 4:** {_ext_text(extraction.get('bank_account_last4'))}")
 
     m1, m2, m3 = st.columns(3, gap="medium")
     m1.metric("Subtotal", api_client.money(extraction.get("subtotal")))
     m2.metric("Tax", api_client.money(extraction.get("tax_amount")))
-    m3.metric("Total", api_client.money(extraction.get("total")))
+    with m3:
+        st.metric("Total", api_client.money(extraction.get("total")))
+        total_grounded = bool(grounding.get("total"))
+        total_ev_raw = evidence.get("total")
+        total_ev = str(total_ev_raw).strip() if total_ev_raw is not None and str(total_ev_raw).strip() else None
+        total_trust = (
+            ":green[:material/check_circle:] Found in document"
+            if total_grounded
+            else ":orange[:material/warning:] Could not verify"
+        )
+        if total_ev:
+            st.caption(total_trust, help=total_ev)
+        else:
+            st.caption(total_trust)
 
-    for warning in extraction.get("extraction_warnings") or []:
-        st.warning(warning)
+    evidence_entries = [
+        (display_name, str(evidence.get(key)).strip())
+        for key, display_name in (
+            ("invoice_number", "Invoice No."),
+            ("vendor_gstin", "GSTIN"),
+            ("po_number", "Purchase order"),
+            ("total", "Total"),
+        )
+        if evidence.get(key) is not None and str(evidence.get(key)).strip()
+    ]
+    if evidence_entries:
+        with st.expander("Where this was found", expanded=False):
+            for field_name, snippet in evidence_entries:
+                st.markdown(f"- **{field_name}:** {escape(snippet)}")
+
+    warnings = [str(w).strip() for w in (extraction.get("extraction_warnings") or []) if w is not None and str(w).strip()]
+    if warnings:
+        warning_text = warnings[0] if len(warnings) == 1 else "\n".join(f"- {w}" for w in warnings)
+        st.warning(warning_text, icon=":material/warning:")
 
     st.markdown("**Line items**")
     line_items = extraction.get("line_items") or []
     if line_items:
         line_rows = [
             {
-                "Description": item.get("description") or "-",
-                "Quantity": item.get("quantity") or "-",
+                "Description": _ext_text(item.get("description")),
+                "Quantity": _ext_text(item.get("quantity")),
                 "Unit price": api_client.money(item.get("unit_price")),
-                "Tax rate": f"{item.get('tax_rate')}%" if item.get("tax_rate") is not None else "-",
+                "Tax rate": f"{item.get('tax_rate')}%" if item.get("tax_rate") is not None else "Not printed",
                 "Line total": api_client.money(item.get("line_total")),
             }
             for item in line_items
@@ -233,15 +313,29 @@ def _render_invoice_detail(detail: dict[str, Any]) -> None:
 
     _render_rules_section(decision_obj.get("rule_results") or [])
 
-    summary_text = detail.get("summary_text") or decision_obj.get("summary_text")
-    if summary_text:
+    summary_text = (
+        detail.get("summary_text")
+        or detail.get("case_summary")
+        or decision_obj.get("summary_text")
+        or decision_obj.get("case_summary")
+    )
+    if summary_text and str(summary_text).strip():
         st.markdown("**Case summary**")
-        st.write(summary_text)
+        st.write(str(summary_text).strip())
 
-    email_draft = detail.get("email_draft") or decision_obj.get("email_draft")
-    if email_draft:
-        st.markdown("**Draft vendor email**")
-        st.code(str(email_draft), language=None)
+    email_draft = (
+        detail.get("email_draft")
+        or detail.get("vendor_email_draft")
+        or decision_obj.get("email_draft")
+        or decision_obj.get("vendor_email_draft")
+    )
+    if email_draft and str(email_draft).strip():
+        subject_part, body_part = _split_email_draft(str(email_draft))
+        with st.container(border=True):
+            st.markdown("**Draft email to vendor (demo, nothing is sent)**")
+            if subject_part:
+                st.markdown(f"**Subject:** {escape(subject_part)}")
+            st.write(body_part or "-")
 
     matched_vendor = detail.get("matched_vendor")
     matched_po = detail.get("matched_po")
