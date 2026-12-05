@@ -13,6 +13,9 @@ import streamlit as st
 import api_client
 from api_client import ApiError
 import labels
+import theme
+
+theme.apply_theme()
 
 PCT_QUANT = Decimal("0.01")
 

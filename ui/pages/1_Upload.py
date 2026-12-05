@@ -12,6 +12,9 @@ import streamlit as st
 import api_client
 from api_client import ApiError
 import labels
+import theme
+
+theme.apply_theme()
 
 DEMO_INVOICES_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "invoices"
 

@@ -12,6 +12,9 @@ import streamlit as st
 import api_client
 from api_client import ApiError
 import labels
+import theme
+
+theme.apply_theme()
 
 IST_ZONE = ZoneInfo("Asia/Kolkata")
 

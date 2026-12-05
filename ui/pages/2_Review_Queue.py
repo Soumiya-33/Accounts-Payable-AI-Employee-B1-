@@ -11,6 +11,9 @@ import streamlit as st
 import api_client
 from api_client import ApiError
 import labels
+import theme
+
+theme.apply_theme()
 
 DECISION_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
     "AUTO_APPROVE": ("#ECFDF5", "#15803D", "#BBF7D0"),
@@ -27,32 +30,6 @@ STATUS_BADGE_COLORS: dict[str, tuple[str, str, str]] = {
     "UPLOADED": ("#F1F5F9", "#334155", "#CBD5E1"),
     "PROCESSING": ("#DBEAFE", "#1E40AF", "#BFDBFE"),
 }
-
-ACTION_BUTTON_CSS = """
-<style>
-div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
-  + div[data-testid="stHorizontalBlock"]
-  > div[data-testid="stColumn"]:nth-of-type(1) button {
-    background-color: #1F6F5B !important;
-    color: #FFFFFF !important;
-    border: 1px solid #1F6F5B !important;
-}
-div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
-  + div[data-testid="stHorizontalBlock"]
-  > div[data-testid="stColumn"]:nth-of-type(2) button {
-    background-color: #FFFFFF !important;
-    color: #DC2626 !important;
-    border: 1.5px solid #DC2626 !important;
-}
-div[data-testid="stElementContainer"]:has(.ap-review-actions-anchor)
-  + div[data-testid="stHorizontalBlock"]
-  > div[data-testid="stColumn"]:nth-of-type(3) button {
-    background-color: #F1F5F9 !important;
-    color: #334155 !important;
-    border: 1px solid #CBD5E1 !important;
-}
-</style>
-"""
 
 
 def _pill_html(style_key: str, palette: dict[str, tuple[str, str, str]], display: str) -> str:
@@ -438,7 +415,6 @@ def _render_actions(invoice_id: str) -> None:
                 st.error(labels.friendly_ui_error(exc))
 
 
-st.markdown(ACTION_BUTTON_CSS, unsafe_allow_html=True)
 st.header("Review Queue")
 st.caption("Inspect flagged invoices and record your approval or rejection.")
 
