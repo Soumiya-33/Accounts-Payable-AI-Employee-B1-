@@ -308,8 +308,13 @@ def process_invoice_endpoint(invoice_id: str):
         existing = _latest_decision(conn, invoice_id)
         if not existing:
             raise _api_error(409, "Invoice has no decision to return.", "INVALID_STATE")
-        return {"invoice_id": invoice_id, "status": row["status"], **existing}
-
+            return {
+            "invoice_id": invoice_id,
+            "status": row["status"],
+            "summary_text": row["summary_text"],
+            "email_draft": row["email_draft"],
+            **existing,
+        }    
 
 @app.get("/invoices")
 def list_invoices(
@@ -405,7 +410,9 @@ def get_invoice(invoice_id: str):
             "extraction": extraction,
             "decision": _latest_decision(conn, invoice_id),
             "review": review,
-        }
+            "summary_text": row["summary_text"],
+            "email_draft": row["email_draft"],
+        }  
 
 
 @app.get("/audit/{invoice_id}")
@@ -439,7 +446,7 @@ class ReviewBody(BaseModel):
 
 # Review outcome -> resulting status. REQUEST_CORRECTION keeps the invoice in NEEDS_REVIEW.
 REVIEW_STATUS = {
-    "APPROVE": "PROCESSED",
+    "APPROVE": "PAID_SCHEDULED",
     "REJECT": "REJECTED",
     "REQUEST_CORRECTION": "NEEDS_REVIEW",
 }
