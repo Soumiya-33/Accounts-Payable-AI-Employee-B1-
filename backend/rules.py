@@ -1,10 +1,11 @@
-
+import os
 import re
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 
 
-CONFIDENCE_THRESHOLD = Decimal("0.80")
+CONFIDENCE_THRESHOLD = Decimal(os.getenv("CONFIDENCE_THRESHOLD", "0.80"))
+
 PRICE_TOLERANCE = Decimal("0.02")
 
 

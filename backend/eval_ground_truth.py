@@ -13,7 +13,7 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_PATH"] = os.path.join(_tmp, "eval.db")
 os.environ["UPLOAD_DIR"] = os.path.join(_tmp, "uploads")
-
+os.environ["DISABLE_SUMMARIES"] = "1"
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.main import app  # noqa: E402

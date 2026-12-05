@@ -1,4 +1,6 @@
-
+import logging
+import os
+logger = logging.getLogger("ap_backend")
 import json
 from datetime import datetime, timezone
 
@@ -12,6 +14,34 @@ from backend.audit import log_event
 def current_timestamp():
     return datetime.now(timezone.utc).isoformat()
 
+def _generate_texts(invoice, decision_json, decision):
+    """Return (summary, email_draft). Any failure yields None for that part."""
+    if os.getenv("DISABLE_SUMMARIES") == "1":
+        return None, None
+    
+    try:
+        from extraction.summaries import summarize_case, draft_vendor_email
+    except ImportError:
+        logger.warning("Summaries module not available; using fallback text.")
+        return None, None
+
+    summary = None
+    email = None
+
+    try:
+        text = summarize_case(invoice, decision_json)
+        summary = text.strip() if isinstance(text, str) and text.strip() else None
+    except Exception as exc:
+        logger.warning("summarize_case failed: %s", type(exc).__name__)
+
+    if decision != "AUTO_APPROVE":
+        try:
+            text = draft_vendor_email(invoice, decision_json)
+            email = text.strip() if isinstance(text, str) and text.strip() else None
+        except Exception as exc:
+            logger.warning("draft_vendor_email failed: %s", type(exc).__name__)
+
+    return summary, email
 
 def _process_invoice(conn, payload):
     """
@@ -197,7 +227,39 @@ def _process_invoice(conn, payload):
                 "system",
                 payment_schedule
             )
+    decision_json = {
+        "invoice_id": invoice_id,
+        "decision": decision,
+        "status": status,
+        "reasons": outcome["reasons"],
+        "rule_results": outcome["rule_results"],
+        "required_approver": required_approver,
+        "payment_schedule": payment_schedule,
+    }
 
+    try:
+        summary, email = _generate_texts(invoice, decision_json, decision)
+        if summary or email:
+            with conn:
+                if summary:
+                    conn.execute(
+                        "UPDATE invoices SET summary_text = ? WHERE invoice_id = ?",
+                        (summary, invoice_id),
+                    )
+                if email:
+                    conn.execute(
+                        "UPDATE invoices SET email_draft = ? WHERE invoice_id = ?",
+                        (email, invoice_id),
+                    )
+                log_event(
+                    conn,
+                    invoice_id,
+                    "summary_generated",
+                    "ai",
+                    {"summary": bool(summary), "email_draft": bool(email)},
+                )
+    except Exception as exc:
+        logger.warning("Saving summaries failed: %s", type(exc).__name__)
     return {
         "invoice_id": invoice_id,
         "decision": decision,
