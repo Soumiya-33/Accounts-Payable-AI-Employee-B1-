@@ -34,15 +34,15 @@ class ExtractionPayload(BaseModel):
     bank_account_last4: Optional[str] = None
     currency: str = "INR"
 
-    field_confidence: dict[str, float] = Field(
+    field_confidence: dict[str, Optional[float]] = Field(
         default_factory=dict
     )
 
-    grounding: dict[str, bool] = Field(
+    grounding: dict[str, Optional[bool]] = Field(
         default_factory=dict
     )
 
-    evidence: dict[str, str] = Field(
+    evidence: dict[str, Optional[str]] = Field(
         default_factory=dict
     )
 

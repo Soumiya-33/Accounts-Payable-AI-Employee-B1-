@@ -1,4 +1,8 @@
 """Bridge to Person B's extraction module (single integration point)."""
+import logging
+
+logger = logging.getLogger("ap_backend")
+
 import json
 import os
 
@@ -23,8 +27,16 @@ def _ground_truth_stub(file_name: str) -> dict:
 def extract_for_invoice(row) -> dict:
     try:
         from extraction.reader import extract_invoice
-    except ImportError:
-        extract_invoice = None
+    except ModuleNotFoundError as exc:
+        if exc.name in ("extraction", "extraction.reader"):
+            extract_invoice = None
+        else:
+            logger.error("Extraction dependency missing: %s", exc.name)
+            raise ExtractionUnavailable(f"Missing dependency: {exc.name}") from exc
+    except ImportError as exc:
+        logger.exception("Extraction module failed to import.")
+        raise ExtractionUnavailable("Extraction module failed to import.") from exc
+   
 
     if extract_invoice is not None:
         try:
@@ -39,7 +51,10 @@ def extract_for_invoice(row) -> dict:
         payload = result.model_dump() if hasattr(result, "model_dump") else dict(result)
 
         warnings = payload.get("extraction_warnings") or []
+        
+        
         if warnings and str(warnings[0]).startswith("Extraction failed:"):
+            logger.warning("Extraction failed for %s: %s", row["invoice_id"], warnings[0])
             raise ExtractionUnavailable("Extractor reported a failure.")
     elif os.getenv("USE_GROUND_TRUTH_STUB") == "1":
         payload = _ground_truth_stub(row["file_name"])
