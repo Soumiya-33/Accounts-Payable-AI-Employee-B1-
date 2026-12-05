@@ -1,0 +1,8 @@
+Hi! My backend is merged into main (code complete). Can you take the remaining testing and deploy?
+
+1. Scan check: run python -m backend.eval_ground_truth (needs GEMINI_API_KEY and Tesseract). I get 36/40, and the 4 misses are the scans 0024-0027 because I don't have Tesseract. Please confirm they pass.
+2. Tests: tests/test_rules.py, tests/test_api.py and conftest.py (boundaries: 2.00% passes, 2.01% flags; approval slabs 50,000.00 / 50,000.01 / 2,00,000.00 / 2,00,000.01; self-duplicate check). Plus test_end_to_end.py using the same logic as backend/eval_ground_truth.py. Use a temp DB via DATABASE_PATH.
+3. Decision needed: review APPROVE currently sets status PROCESSED. Your testing doc says PAID_SCHEDULED. Tell me which, and I'll change one line in backend/main.py (REVIEW_STATUS).
+4. Deploy (Render): set DATABASE_PATH, UPLOAD_DIR and GEMINI_API_KEY. The DB reseeds itself on startup, but it resets on restart without a persistent disk. Tesseract can't be installed on a plain Python service, so scans need a Dockerfile with Tesseract, or accept that they fail on the demo server.
+
+Tell me about any rule or endpoint bug the tests find and I'll fix it.
