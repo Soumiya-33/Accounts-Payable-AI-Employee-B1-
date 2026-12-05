@@ -19,6 +19,7 @@ theme.apply_theme()
 IST_ZONE = ZoneInfo("Asia/Kolkata")
 
 AUDIT_PAGE_CSS = """
+<span class="ap-css-hook"></span>
 <style>
 div[class*="st-key-audit_timeline_wrap"] {
     position: relative;

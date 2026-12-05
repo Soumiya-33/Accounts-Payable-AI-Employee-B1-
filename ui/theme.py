@@ -47,7 +47,15 @@ STEP_COLORS: dict[str, str] = {
 }
 
 THEME_CSS = """
+<span class="ap-css-hook"></span>
 <style>
+/* Collapse hidden CSS-only markdown containers so they add zero vertical gaps */
+div[data-testid="stElementContainer"]:has(.ap-css-hook) {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 0 !important;
+}
 /* Hide Streamlit chrome/footer/toolbar actions while preserving sidebar expand button */
 [data-testid="stDecoration"],
 [data-testid="stToolbarActions"],
@@ -76,7 +84,18 @@ html, body, .stApp {
 }
 
 [data-testid="stVerticalBlock"] {
-    gap: 16px;
+    gap: 20px !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlock"] {
+    gap: 12px !important;
+}
+[data-testid="stHorizontalBlock"] {
+    gap: 12px !important;
 }
 
 /* Bold navy headings */
@@ -119,9 +138,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .ap-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
     align-items: stretch;
     width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 .ap-step-grid {
     display: grid;
@@ -129,6 +151,13 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     gap: 12px;
     align-items: stretch;
     width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+.ap-kpi-card,
+.ap-step-card {
+    box-sizing: border-box;
 }
 @media (max-width: 1100px) {
     .ap-kpi-grid {
@@ -226,7 +255,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
     display: flex;
     flex-direction: column;
     padding-top: 0.4rem !important;
-    padding-bottom: 1rem !important;
+    padding-bottom: 24px !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div {
     flex: 1;
@@ -263,10 +292,14 @@ section[data-testid="stSidebar"] a[data-testid="stSidebarNavLink"][aria-current=
     color: #FFFFFF !important;
 }
 
-/* Push bottom sidebar note to bottom */
+/* Sidebar menu spacing and bottom note with 24px clearance from bottom edge */
+section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 6px !important;
+}
 div[data-testid="stElementContainer"]:has(.ap-sidebar-note) {
     margin-top: auto !important;
-    padding-top: 1.2rem !important;
+    margin-bottom: 24px !important;
+    padding-top: 16px !important;
 }
 
 /* Responsive tables and tight checkboxes */
@@ -315,7 +348,7 @@ def kpi_card_html(label: str, value: Any, caption: str = "", gradient: str = "na
     )
     return (
         f"<div class='ap-kpi-card' style='position:relative;overflow:hidden;border-radius:18px;"
-        f"padding:18px 20px;background:{bg_gradient};color:#FFFFFF;min-width:0;height:100%;"
+        f"padding:18px 20px;background:{bg_gradient};color:#FFFFFF;min-width:0;box-sizing:border-box;"
         f"display:flex;flex-direction:column;justify-content:space-between;"
         f"box-shadow:0 8px 20px rgba(20,33,61,0.12);'>"
         f"<div style='position:absolute;right:-22px;bottom:-28px;width:110px;height:110px;"
@@ -358,8 +391,8 @@ def step_card_html(number: int | str, title: str, color: str = "green") -> str:
     """Return HTML for a white rounded workflow step card with colored number circle."""
     circle_bg = STEP_COLORS.get(color, color)
     return (
-        f"<div style='background:#FFFFFF;border:1px solid #E6E3DA;border-radius:14px;"
-        f"padding:10px 14px;box-shadow:0 2px 8px rgba(20,33,61,0.04);"
+        f"<div class='ap-step-card' style='background:#FFFFFF;border:1px solid #E6E3DA;border-radius:14px;"
+        f"padding:10px 14px;box-shadow:0 2px 8px rgba(20,33,61,0.04);box-sizing:border-box;"
         f"display:flex;align-items:center;gap:10px;min-width:0;'>"
         f"<span style='background:{circle_bg};color:#FFFFFF;width:28px;height:28px;"
         f"border-radius:999px;display:inline-flex;align-items:center;justify-content:center;"
@@ -415,12 +448,14 @@ def render_sidebar_brand(debug_mock: bool = False) -> None:
 
 
 def render_sidebar_note() -> None:
-    """Render the bottom light-teal reassurance note in the sidebar."""
+    """Render the reassurance note directly below the sidebar menu items."""
     note_html = (
-        "<div class='ap-sidebar-note' style='background:#EAF6F5;border:1px solid #C8E5E3;"
-        "border-radius:12px;padding:12px 14px;color:#14213D;font-size:0.84rem;line-height:1.4;'>"
-        "<strong>Every decision is explained.</strong><br/>"
-        "<span style='color:#4A5B6B;'>Nothing is paid without a rule check or a person's approval.</span>"
+        "<div class='ap-sidebar-note' style='background:#E7F5F0;border:1px solid #BFE3D6;"
+        "border-radius:14px;padding:16px;line-height:1.5;box-sizing:border-box;'>"
+        "<div style='font-size:15px;font-weight:700;color:#1F3A5F;line-height:1.5;margin-bottom:4px;'>"
+        "Every decision is explained.</div>"
+        "<div style='font-size:14px;color:#44546A;line-height:1.5;'>"
+        "Nothing is paid without a rule check or a person's approval.</div>"
         "</div>"
     )
     st.markdown(note_html, unsafe_allow_html=True)

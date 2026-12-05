@@ -22,6 +22,7 @@ HERO_SVG_PATH = UI_DIR / "assets" / "hero_invoice.svg"
 DEMO_INVOICES_DIR = UI_DIR.parent / "data" / "invoices"
 
 UPLOAD_PAGE_CSS = """
+<span class="ap-css-hook"></span>
 <style>
 /* Hero gradient banner */
 div[class*="st-key-hero_banner"] {
@@ -30,6 +31,8 @@ div[class*="st-key-hero_banner"] {
     padding: 24px 28px !important;
     box-shadow: 0 10px 26px rgba(15, 76, 63, 0.18) !important;
     border: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
 }
 div[class*="st-key-hero_banner"] p,
 div[class*="st-key-hero_banner"] span,
@@ -400,35 +403,36 @@ if failures:
 # ---------------------------------------------------------------------------
 # Two Cards Side by Side: Upload an invoice | Needs your attention
 # ---------------------------------------------------------------------------
-left_card_col, right_card_col = st.columns(2, gap="large")
+with st.container(key="upload_bottom_row"):
+    left_card_col, right_card_col = st.columns(2, gap="small")
 
-with left_card_col:
-    with st.container(border=True, key="upload_invoice_card"):
-        st.subheader("Upload an invoice")
-        uploaded_file = st.file_uploader(
-            "Drag a PDF here, or click to choose",
-            type=["pdf"],
-            accept_multiple_files=False,
-            key="single_pdf_uploader",
-        )
-        if st.button("Upload and process", type="primary", disabled=(uploaded_file is None)):
-            if uploaded_file is not None:
-                try:
-                    with st.spinner("Reading and checking invoice..."):
-                        upload_res = api_client.upload(uploaded_file.name, uploaded_file.getvalue())
-                        proc_res = api_client.process(upload_res["invoice_id"])
-                    st.session_state["last_single_result"] = {"process": proc_res}
-                except ApiError as exc:
-                    st.error(labels.friendly_ui_error(exc))
+    with left_card_col:
+        with st.container(border=True, key="upload_invoice_card"):
+            st.subheader("Upload an invoice")
+            uploaded_file = st.file_uploader(
+                "Drag a PDF here, or click to choose",
+                type=["pdf"],
+                accept_multiple_files=False,
+                key="single_pdf_uploader",
+            )
+            if st.button("Upload and process", type="primary", disabled=(uploaded_file is None)):
+                if uploaded_file is not None:
+                    try:
+                        with st.spinner("Reading and checking invoice..."):
+                            upload_res = api_client.upload(uploaded_file.name, uploaded_file.getvalue())
+                            proc_res = api_client.process(upload_res["invoice_id"])
+                        st.session_state["last_single_result"] = {"process": proc_res}
+                    except ApiError as exc:
+                        st.error(labels.friendly_ui_error(exc))
 
-        single_saved = st.session_state.get("last_single_result")
-        if single_saved:
-            _render_single_result(single_saved["process"])
+            single_saved = st.session_state.get("last_single_result")
+            if single_saved:
+                _render_single_result(single_saved["process"])
 
-with right_card_col:
-    with st.container(border=True):
-        st.subheader("Needs your attention")
-        _render_attention_table(rows)
+    with right_card_col:
+        with st.container(border=True):
+            st.subheader("Needs your attention")
+            _render_attention_table(rows)
 
 # ---------------------------------------------------------------------------
 # Full Result Table inside Expander

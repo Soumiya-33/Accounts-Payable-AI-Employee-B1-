@@ -16,6 +16,7 @@ import theme
 theme.apply_theme()
 
 REVIEW_PAGE_CSS = """
+<span class="ap-css-hook"></span>
 <style>
 div[class*="st-key-review_tab_pills"] [data-testid="stBaseButtonGroup"],
 div[class*="st-key-review_tab_pills"] [role="radiogroup"] {
