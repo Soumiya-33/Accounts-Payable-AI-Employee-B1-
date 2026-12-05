@@ -75,6 +75,19 @@ STATUS_TO_PILL_KIND: dict[str, str] = {
     "PROCESSING": "info",
 }
 
+PASSED_RULE_FALLBACKS: dict[str, str] = {
+    "VENDOR_UNKNOWN": "Vendor is registered",
+    "GSTIN_FORMAT": "GSTIN is valid",
+    "DUPLICATE_EXACT": "Not a duplicate",
+    "DUPLICATE_POSSIBLE": "No possible duplicate",
+    "PO_MISSING": "Purchase order found",
+    "PRICE_MISMATCH": "Prices match the PO",
+    "QTY_OVER_RECEIVED": "Quantity matches goods received",
+    "MATHS_ERROR": "Totals add up",
+    "BANK_CHANGED": "Bank details unchanged",
+    "LOW_CONFIDENCE": "Reading confidence is high",
+}
+
 CHECK_PASS_SVG = (
     "<svg width='20' height='20' viewBox='0 0 20 20' fill='none' style='flex-shrink:0;'>"
     "<circle cx='10' cy='10' r='9' fill='#1F8A5B'/>"
@@ -212,6 +225,14 @@ def _render_queue_table(items: list[dict[str, Any]], selected_id: str | None) ->
     st.markdown(table_html, unsafe_allow_html=True)
 
 
+def _passed_rule_text(rule: dict[str, Any]) -> str:
+    msg = str(rule.get("message") or "").strip()
+    if msg:
+        return msg
+    code = str(rule.get("code") or "")
+    return PASSED_RULE_FALLBACKS.get(code, "Check passed")
+
+
 def _render_checks_card(rule_results: list[dict[str, Any]]) -> None:
     st.subheader("What the checks found")
     if not rule_results:
@@ -221,34 +242,39 @@ def _render_checks_card(rule_results: list[dict[str, Any]]) -> None:
     failed_rules = [r for r in rule_results if not bool(r.get("passed"))]
     passed_rules = [r for r in rule_results if bool(r.get("passed"))]
 
-    items_html: list[str] = []
-    for r in failed_rules:
-        title = labels.label(r.get("code"))
-        msg = str(r.get("message") or "").strip()
-        msg_html = (
-            f"<div style='color:#6B7785;font-size:0.84rem;margin-top:2px;line-height:1.35;'>"
-            f"{escape(msg)}</div>"
-            if msg
-            else ""
-        )
-        items_html.append(
-            "<div style='display:flex;align-items:flex-start;gap:10px;padding:7px 0;'>"
-            f"<div style='padding-top:1px;'>{CHECK_FAIL_SVG}</div>"
-            f"<div><div style='color:#14213D;font-weight:700;font-size:0.95rem;'>{escape(title)}</div>"
-            f"{msg_html}</div>"
-            "</div>"
-        )
+    if failed_rules:
+        failed_html: list[str] = []
+        for r in failed_rules:
+            title = labels.label(r.get("code"))
+            msg = str(r.get("message") or "").strip()
+            msg_html = (
+                f"<div style='color:#6B7785;font-size:0.86rem;margin-top:2px;line-height:1.35;'>"
+                f"{escape(msg)}</div>"
+                if msg
+                else ""
+            )
+            failed_html.append(
+                "<div style='display:flex;align-items:flex-start;gap:10px;padding:7px 0;'>"
+                f"<div style='padding-top:1px;'>{CHECK_FAIL_SVG}</div>"
+                f"<div><div style='color:#14213D;font-weight:700;font-size:0.95rem;'>{escape(title)}</div>"
+                f"{msg_html}</div>"
+                "</div>"
+            )
+        st.markdown("".join(failed_html), unsafe_allow_html=True)
 
-    for r in passed_rules:
-        title = labels.label(r.get("code"))
-        items_html.append(
-            "<div style='display:flex;align-items:center;gap:10px;padding:6px 0;'>"
+    if passed_rules:
+        passed_html = "".join(
+            "<div style='display:flex;align-items:center;gap:10px;padding:5px 0;'>"
             f"{CHECK_PASS_SVG}"
-            f"<span style='color:#14213D;font-weight:500;font-size:0.94rem;'>{escape(title)}</span>"
+            f"<span style='color:#14213D;font-weight:500;font-size:0.93rem;'>{escape(_passed_rule_text(r))}</span>"
             "</div>"
+            for r in passed_rules
         )
-
-    st.markdown("".join(items_html), unsafe_allow_html=True)
+        if failed_rules:
+            with st.expander(f"Checks passed ({len(passed_rules)})", expanded=False):
+                st.markdown(passed_html, unsafe_allow_html=True)
+        else:
+            st.markdown(passed_html, unsafe_allow_html=True)
 
 
 def _render_action_feedback() -> None:
@@ -352,7 +378,7 @@ def _render_detail_and_actions_card(detail: dict[str, Any], invoice_id: str) -> 
         st.markdown(
             "<div style='background:#FEF8EA;border-left:4px solid #F2A93B;border-radius:10px;"
             "padding:12px 14px;margin:6px 0 14px 0;color:#14213D;font-size:0.93rem;line-height:1.45;'>"
-            f"<strong>Summary by the AI:</strong> {escape(str(summary_text).strip())}"
+            f"<strong>Case summary:</strong> {escape(str(summary_text).strip())}"
             "</div>",
             unsafe_allow_html=True,
         )
@@ -484,7 +510,7 @@ def _render_detail_and_actions_card(detail: dict[str, Any], invoice_id: str) -> 
         or any(v is not None for v in (matched_vendor, matched_po, matched_receipts))
         or isinstance(existing_review, dict)
     ):
-        with st.expander("Line items, source evidence & PO details", expanded=False):
+        with st.expander("Line items & purchase order details", expanded=False):
             st.caption(
                 f"Vendor: {_ext_text(extraction.get('vendor_name'))} · "
                 f"Invoice date: {_ext_text(extraction.get('invoice_date'))} · "

@@ -125,37 +125,36 @@ hours_saved = ((manual_minutes - system_minutes) / Decimal("60")).quantize(
 )
 
 # ---------------------------------------------------------------------------
-# 1) 4 Gradient KPI Cards
+# 1) 4 Gradient KPI Cards (Uniform Height, Single-Line Value & Label)
 # ---------------------------------------------------------------------------
-k1, k2, k3, k4 = st.columns(4, gap="medium")
-with k1:
-    theme.kpi_card(
-        "Total invoices",
-        total_invoices,
-        f"{api_client.money(stats_data.get('total_invoice_value'))} in value",
-        "navy",
-    )
-with k2:
-    theme.kpi_card(
-        "Auto-approved",
-        _format_pct(auto_pct),
-        f"{auto_count} of {total_invoices} invoices",
-        "green",
-    )
-with k3:
-    theme.kpi_card(
-        "Value held for review",
-        api_client.money(stats_data.get("flagged_invoice_value")),
-        f"{exceptions_count} invoices",
-        "amber",
-    )
-with k4:
-    theme.kpi_card(
-        "Estimated hours saved",
-        f"{hours_saved}",
-        "Estimate",
-        "teal",
-    )
+theme.kpi_cards_row(
+    [
+        (
+            "Total invoices",
+            total_invoices,
+            f"{api_client.money(stats_data.get('total_invoice_value'))} in value",
+            "navy",
+        ),
+        (
+            "Auto-approved",
+            _format_pct(auto_pct),
+            f"{auto_count} of {total_invoices} invoices",
+            "green",
+        ),
+        (
+            "Value held for review",
+            api_client.money(stats_data.get("flagged_invoice_value")),
+            f"{exceptions_count} invoices",
+            "amber",
+        ),
+        (
+            "Estimated hours saved",
+            f"{hours_saved}",
+            "Estimate",
+            "teal",
+        ),
+    ]
+)
 
 # ---------------------------------------------------------------------------
 # 2) Donut Chart (Decisions) + Horizontal Bar Chart (Why invoices were flagged)
@@ -299,7 +298,7 @@ with st.container(border=True):
                 "Time saved (editable estimate)</div>"
                 f"<div style='color:#6B7785;font-size:0.92rem;'>"
                 f"Based on {min_clean_val} min per clean invoice and {min_exception_val} min per exception "
-                f"done by hand, minus {min_flagged_val} min per review with the AI.</div>",
+                f"done by hand, minus {min_flagged_val} min per guided review.</div>",
                 unsafe_allow_html=True,
             )
 
@@ -341,7 +340,7 @@ with st.container(border=True):
             )
 
         st.caption(
-            f"Formula: ({clean_count} clean × {int(min_clean)} min + "
+            f"Calculation: ({clean_count} clean × {int(min_clean)} min + "
             f"{exceptions_count} exceptions × {int(min_exception_manual)} min − "
             f"{flagged_count} flagged × {int(min_flagged_review)} min) / 60"
         )

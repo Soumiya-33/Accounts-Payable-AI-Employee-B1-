@@ -18,6 +18,39 @@ theme.apply_theme()
 
 IST_ZONE = ZoneInfo("Asia/Kolkata")
 
+AUDIT_PAGE_CSS = """
+<style>
+div[class*="st-key-audit_timeline_wrap"] {
+    position: relative;
+}
+div[class*="st-key-audit_timeline_wrap"]::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 28px;
+    bottom: 28px;
+    width: 2px;
+    background-color: #D5DCE4;
+    z-index: 0;
+}
+div[class*="st-key-audit_timeline_wrap"] [data-testid="stHorizontalBlock"] {
+    align-items: flex-start !important;
+    gap: 10px !important;
+}
+div[class*="st-key-audit_timeline_wrap"] [data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:first-of-type {
+    flex: 0 0 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    z-index: 1;
+}
+div[class*="st-key-audit_timeline_wrap"] [data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-of-type {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+</style>
+"""
+st.markdown(AUDIT_PAGE_CSS, unsafe_allow_html=True)
+
 STATUS_TO_PILL_KIND: dict[str, str] = {
     "AUTO_APPROVE": "ok",
     "PROCESSED": "ok",
@@ -75,7 +108,7 @@ def _friendly_actor(actor: str) -> tuple[str, tuple[str, str, str]]:
     if lowered == "system":
         return ("System", ("#EDF2F7", "#475569", "#D7E0EA"))
     if lowered == "ai":
-        return ("AI", ("#E7F4F7", "#146C7C", "#BEE3EC"))
+        return ("Document reader", ("#E7F4F7", "#146C7C", "#BEE3EC"))
     if lowered.startswith("human:"):
         name = clean.split(":", 1)[1].strip() or "Reviewer"
         return (name, ("#E8F6EE", "#1F6F5B", "#BEE5CF"))
@@ -91,6 +124,36 @@ def _actor_pill_html(display_name: str, colors: tuple[str, str, str]) -> str:
     )
 
 
+def _format_readable_value(key: str, val: Any) -> str:
+    if isinstance(val, bool):
+        return "Yes" if val else "No"
+    if isinstance(val, list):
+        if not val:
+            return "None"
+        if key == "failed_rules":
+            return ", ".join(labels.label(str(code)) for code in val)
+        return ", ".join(_format_readable_value(key, item) for item in val)
+    if isinstance(val, dict):
+        if not val:
+            return "None"
+        parts = [
+            f"{str(sub_k).replace('_', ' ').capitalize()}: {_format_readable_value(str(sub_k), sub_v)}"
+            for sub_k, sub_v in val.items()
+            if sub_v is not None and sub_v != ""
+        ]
+        return "; ".join(parts) if parts else "None"
+    if key in ("decision", "status", "new_status"):
+        return labels.label(str(val))
+    if key == "required_approver":
+        return labels.approver_label(str(val))
+    if key == "email_type":
+        return str(val).replace("_", " ").capitalize()
+    if key == "outcome":
+        out_map = {"APPROVE": "Approved", "REJECT": "Rejected", "REQUEST_CORRECTION": "Requested correction"}
+        return out_map.get(str(val).upper(), str(val))
+    return str(val)
+
+
 def _format_detail_items(details: Any) -> list[tuple[str, str]]:
     if not isinstance(details, dict) or not details:
         return []
@@ -99,139 +162,152 @@ def _format_detail_items(details: Any) -> list[tuple[str, str]]:
         "status": "Status",
         "new_status": "New status",
         "failed_rules": "Issues found",
+        "reasons": "Reasons",
         "required_approver": "Required approver",
         "outcome": "Review outcome",
         "comment": "Comment",
         "email_type": "Email type",
         "recipient": "Recipient",
         "subject": "Subject",
+        "file_name": "File name",
     }
-    skip_keys = {"file_name", "review_id"}
+    skip_keys = {"review_id", "invoice_id"}
     items: list[tuple[str, str]] = []
     for k, v in details.items():
         if k in skip_keys or v is None or v == "":
             continue
         pretty_key = key_names.get(k, k.replace("_", " ").capitalize())
-        if k in ("decision", "status", "new_status"):
-            pretty_val = labels.label(str(v))
-        elif k == "required_approver":
-            pretty_val = labels.approver_label(str(v))
-        elif k == "failed_rules" and isinstance(v, list):
-            pretty_val = ", ".join(labels.label(str(code)) for code in v) if v else "None"
-        elif k == "email_type":
-            pretty_val = str(v).replace("_", " ").capitalize()
-        else:
-            pretty_val = str(v)
+        pretty_val = _format_readable_value(k, v)
         items.append((pretty_key, pretty_val))
     return items
 
 
+def _ensure_sentence(text: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        return ""
+    if cleaned.endswith((".", "!", "?")):
+        return cleaned
+    return f"{cleaned}."
+
+
 def _event_presentation(ev: dict[str, Any], actor_raw: str, actor_name: str) -> tuple[str, str, str]:
-    event_type = str(ev.get("event_type") or "")
+    event_type = str(ev.get("event_type") or "").strip()
+    lowered_type = event_type.lower()
     details = ev.get("details") if isinstance(ev.get("details"), dict) else {}
-    detail_pairs = _format_detail_items(details)
 
-    if event_type == "invoice_uploaded":
-        title = "Invoice uploaded"
-        dot_kind = "system"
-        summary = "Invoice received from the upload page"
-        return (title, summary, dot_kind)
+    if lowered_type == "invoice_uploaded":
+        return ("Invoice uploaded", "Invoice received from the upload page.", "system")
 
-    if "extract" in event_type or "read" in event_type or actor_raw.strip().lower() == "ai":
-        title = "Invoice read"
-        dot_kind = "ai"
-        summary = " · ".join(f"{k}: {v}" for k, v in detail_pairs) or "Invoice fields extracted"
-        return (title, summary, dot_kind)
+    if "started" in lowered_type or lowered_type in ("invoice_processing_started", "checks_started"):
+        return ("Checks started", "Automated reading and checks started for this invoice.", "system")
 
-    if event_type == "invoice_processed":
+    if "extract" in lowered_type or "read" in lowered_type or actor_raw.strip().lower() == "ai":
+        return ("Invoice read", "Key fields were read from the invoice document.", "ai")
+
+    if lowered_type == "invoice_processed":
         title = "Checks completed"
-        failed = details.get("failed_rules")
-        decision_val = str(details.get("decision") or "")
-        if isinstance(failed, list) and failed:
-            names = ", ".join(labels.label(str(c)) for c in failed)
-            summary = f"{len(failed)} check{'s' if len(failed) != 1 else ''} flagged: {names}"
-            dot_kind = "review"
-        elif decision_val == "AUTO_APPROVE":
-            summary = "All checks passed · Auto-approved"
-            dot_kind = "approved"
-        else:
-            summary = " · ".join(f"{k}: {v}" for k, v in detail_pairs) or "Validation completed"
-            dot_kind = "system"
-        return (title, summary, dot_kind)
+        decision_val = str(details.get("decision") or "").upper()
+        failed_rules = details.get("failed_rules")
+        reasons_raw = details.get("reasons")
 
-    if event_type == "invoice_reviewed":
+        reason_parts: list[str] = []
+        if isinstance(reasons_raw, list) and reasons_raw:
+            reason_parts = [str(r).strip().rstrip(".") for r in reasons_raw if str(r).strip()]
+        elif isinstance(failed_rules, list) and failed_rules:
+            reason_parts = [labels.label(str(code)) for code in failed_rules]
+
+        if decision_val == "AUTO_APPROVE" and not reason_parts:
+            return (title, "Decision: Auto-approved. All checks passed.", "approved")
+
+        dec_label = labels.label(decision_val) if decision_val else "Completed"
+        if reason_parts:
+            reason_text = "; ".join(reason_parts)
+            return (title, f"Decision: {dec_label}. Reason: {_ensure_sentence(reason_text)}", "review")
+        return (title, f"Decision: {dec_label}.", "review" if decision_val == "FLAG" else "system")
+
+    if lowered_type == "invoice_reviewed":
         outcome = str(details.get("outcome") or "").upper()
+        comment = str(details.get("comment") or "").strip()
         if outcome == "APPROVE":
             title = f"Approved by {actor_name}"
             dot_kind = "approved"
+            default_sentence = "Invoice approved and moved forward for payment scheduling."
         elif outcome == "REJECT":
             title = f"Rejected by {actor_name}"
             dot_kind = "review"
+            default_sentence = "Invoice rejected during review."
         else:
             title = f"Reviewed by {actor_name}"
             dot_kind = "review"
+            default_sentence = "Review decision recorded."
 
-        comment = str(details.get("comment") or "").strip()
-        if comment:
-            summary = f'"{comment}"'
-        else:
-            summary = " · ".join(f"{k}: {v}" for k, v in detail_pairs if k != "Review outcome") or "Decision recorded"
-        return (title, summary, dot_kind)
+        sentence = _ensure_sentence(f'Decision recorded with note: "{comment}"' if comment else default_sentence)
+        return (title, sentence, dot_kind)
 
-    if event_type == "email_sent_simulated":
-        title = "Email to vendor prepared"
-        dot_kind = "email"
-        subj = str(details.get("subject") or "").strip()
-        summary = f"Demo only, nothing was sent · {subj}" if subj else "Demo only, nothing was sent"
-        return (title, summary, dot_kind)
+    if lowered_type == "email_sent_simulated":
+        return (
+            "Email to vendor prepared",
+            "Draft email prepared for review (demo only, nothing was sent).",
+            "email",
+        )
 
-    title = event_type.replace("_", " ").capitalize() or "Activity recorded"
-    dot_kind = "system"
-    summary = " · ".join(f"{k}: {v}" for k, v in detail_pairs) or "Recorded in audit trail"
-    return (title, summary, dot_kind)
+    friendly_title = event_type.replace("_", " ").capitalize() or "Activity recorded"
+    if friendly_title.lower() == "invoice processing started":
+        friendly_title = "Checks started"
+        return (friendly_title, "Automated reading and checks started for this invoice.", "system")
+    return (friendly_title, "Step recorded in the activity history.", "system")
 
 
 def _render_timeline(events: list[dict[str, Any]]) -> None:
-    event_cards: list[str] = []
-    for ev in events:
-        actor_raw = str(ev.get("actor") or "")
-        actor_name, actor_colors = _friendly_actor(actor_raw)
-        title, summary_line, dot_kind = _event_presentation(ev, actor_raw, actor_name)
-        dot_color = TIMELINE_DOT_COLORS.get(dot_kind, TIMELINE_DOT_COLORS["system"])
-        created_ist = _format_ist_timestamp(ev.get("created_at"))
-        actor_pill = _actor_pill_html(actor_name, actor_colors)
+    with st.container(key="audit_timeline_wrap"):
+        for ev in events:
+            actor_raw = str(ev.get("actor") or "")
+            actor_name, actor_colors = _friendly_actor(actor_raw)
+            title, summary_line, dot_kind = _event_presentation(ev, actor_raw, actor_name)
+            dot_color = TIMELINE_DOT_COLORS.get(dot_kind, TIMELINE_DOT_COLORS["system"])
+            created_ist = _format_ist_timestamp(ev.get("created_at"))
+            actor_pill = _actor_pill_html(actor_name, actor_colors)
+            detail_pairs = _format_detail_items(ev.get("details"))
 
-        event_cards.append(
-            "<div style='position:relative;margin-bottom:14px;'>"
-            f"<span style='position:absolute;left:-27px;top:24px;width:14px;height:14px;"
-            f"border-radius:999px;background:{dot_color};border:2px solid #F4F2EA;"
-            f"box-shadow:0 0 0 1px {dot_color};'></span>"
-            "<div style='background:#FFFFFF;border:1px solid #E6E3DA;border-radius:16px;"
-            "padding:14px 18px;box-shadow:0 3px 12px rgba(20,33,61,0.04);"
-            "display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;'>"
-            "<div style='min-width:220px;flex:1;'>"
-            f"<div style='font-weight:700;font-size:0.98rem;color:#14213D;margin-bottom:2px;'>{escape(title)}</div>"
-            f"<div style='font-size:0.88rem;color:#6B7785;line-height:1.4;'>{escape(summary_line)}</div>"
-            "</div>"
-            "<div style='text-align:right;flex-shrink:0;'>"
-            f"<div>{actor_pill}</div>"
-            f"<div style='color:#6B7785;font-size:0.81rem;margin-top:5px;white-space:nowrap;'>{escape(created_ist)}</div>"
-            "</div>"
-            "</div>"
-            "</div>"
-        )
+            dot_col, card_col = st.columns([0.05, 0.95], gap="small", vertical_alignment="top")
+            with dot_col:
+                st.markdown(
+                    "<div style='display:flex;justify-content:center;padding-top:22px;'>"
+                    f"<span style='width:14px;height:14px;border-radius:999px;background:{dot_color};"
+                    f"border:2px solid #F4F2EA;box-shadow:0 0 0 1px {dot_color};display:inline-block;'></span>"
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
 
-    timeline_html = (
-        "<div style='position:relative;padding-left:28px;margin-top:8px;'>"
-        "<div style='position:absolute;left:7px;top:24px;bottom:24px;width:2px;background:#D5DCE4;'></div>"
-        f"{''.join(event_cards)}"
-        "</div>"
-    )
-    st.markdown(timeline_html, unsafe_allow_html=True)
+            with card_col:
+                with st.container(border=True):
+                    st.markdown(
+                        "<div style='display:flex;justify-content:space-between;align-items:center;"
+                        "gap:16px;flex-wrap:wrap;'>"
+                        "<div style='min-width:220px;flex:1;'>"
+                        f"<div style='font-weight:700;font-size:0.98rem;color:#14213D;margin-bottom:3px;'>"
+                        f"{escape(title)}</div>"
+                        f"<div style='font-size:0.9rem;color:#6B7785;line-height:1.4;'>"
+                        f"{escape(summary_line)}</div>"
+                        "</div>"
+                        "<div style='text-align:right;flex-shrink:0;'>"
+                        f"<div>{actor_pill}</div>"
+                        f"<div style='color:#6B7785;font-size:0.81rem;margin-top:5px;white-space:nowrap;'>"
+                        f"{escape(created_ist)}</div>"
+                        "</div>"
+                        "</div>",
+                        unsafe_allow_html=True,
+                    )
+
+                    if detail_pairs:
+                        with st.expander("Details", expanded=False):
+                            for key_label, val_text in detail_pairs:
+                                st.markdown(f"- **{escape(key_label)}:** {escape(val_text)}")
 
 
 # ---------------------------------------------------------------------------
-# Header & Selectbox Card with Status Pill
+# Header & Selectbox Card with Aligned Status Pill
 # ---------------------------------------------------------------------------
 st.header("Audit Trail")
 st.caption("Every step taken on an invoice, in order")
@@ -250,7 +326,8 @@ if list_error is not None:
 invoices_by_id = {item["invoice_id"]: item for item in invoices if item.get("invoice_id")}
 
 with st.container(border=True):
-    sel_col, txt_col, pill_col = st.columns([2.1, 1.0, 0.75], vertical_alignment="bottom")
+    st.caption("Invoice")
+    sel_col, pill_col = st.columns([3.2, 0.9], vertical_alignment="center")
 
     with sel_col:
         if invoices:
@@ -266,31 +343,33 @@ with st.container(border=True):
                 "Invoice",
                 options=id_options,
                 format_func=lambda inv_id: labels_map.get(inv_id, inv_id),
+                label_visibility="collapsed",
                 key="audit_selected_invoice_id",
             )
         else:
             dropdown_id = ""
-            st.info("No invoices loaded yet. Process invoices on the Upload page or enter an invoice ID.")
-
-    with txt_col:
-        typed_id = st.text_input(
-            "Or enter an invoice ID",
-            placeholder="e.g. INV-DEMO-0029",
-            key="audit_typed_invoice_id",
-        ).strip()
+            st.info("No invoices loaded yet. Process invoices on the Upload page or look up an invoice ID below.")
 
     pill_slot = pill_col.empty()
+
+    with st.expander("Look up by invoice ID", expanded=False):
+        typed_id = st.text_input(
+            "Invoice ID",
+            placeholder="Paste an invoice ID",
+            label_visibility="collapsed",
+            key="audit_typed_invoice_id",
+        ).strip()
 
 target_id = typed_id or dropdown_id
 if not target_id:
     st.stop()
 
 try:
-    with st.spinner(f"Loading history for {target_id}..."):
+    with st.spinner(f"Loading history..."):
         audit_res = api_client.audit(target_id)
 except ApiError as exc:
     if exc.status_code == 404 or exc.code == "NOT_FOUND":
-        st.warning(f"Invoice '{target_id}' was not found. Please check the invoice ID and try again.")
+        st.warning("That invoice was not found. Please check the invoice ID and try again.")
     else:
         st.error(labels.friendly_ui_error(exc))
     st.stop()
@@ -307,7 +386,7 @@ if not status_code:
 if status_code:
     pill_kind = STATUS_TO_PILL_KIND.get(status_code, "info")
     pill_slot.markdown(
-        f"<div style='display:flex;justify-content:flex-end;padding-bottom:4px;'>"
+        f"<div style='display:flex;justify-content:flex-end;align-items:center;'>"
         f"{theme.pill(labels.label(status_code), pill_kind)}"
         "</div>",
         unsafe_allow_html=True,
@@ -315,7 +394,7 @@ if status_code:
 
 events = sorted(audit_res.get("events") or [], key=lambda e: int(e.get("audit_id") or 0))
 if not events:
-    st.info(f"No activity recorded yet for {target_id}.")
+    st.info("No activity recorded yet for this invoice.")
     st.stop()
 
 _render_timeline(events)

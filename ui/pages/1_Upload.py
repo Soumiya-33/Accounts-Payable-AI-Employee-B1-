@@ -36,20 +36,34 @@ div[class*="st-key-hero_banner"] span,
 div[class*="st-key-hero_banner"] label {
     color: #FFFFFF !important;
 }
-/* Amber button inside hero banner */
-div[class*="st-key-bulk_process_demo"] button {
+/* Sample invoices card: dark checkbox label & clear enabled/disabled button states */
+div[class*="st-key-sample_invoices_card"] [data-testid="stCheckbox"] label,
+div[class*="st-key-sample_invoices_card"] [data-testid="stCheckbox"] label p,
+div[class*="st-key-sample_invoices_card"] [data-testid="stCheckbox"] label span {
+    color: #14213D !important;
+    font-weight: 600 !important;
+}
+div[class*="st-key-bulk_process_demo"] button:not(:disabled) {
     background: linear-gradient(135deg, #F5BE55 0%, #E8920F 100%) !important;
     color: #14213D !important;
     border: none !important;
     border-radius: 12px !important;
     font-weight: 800 !important;
-    box-shadow: 0 6px 14px rgba(232, 146, 15, 0.28) !important;
+    box-shadow: 0 6px 14px rgba(232, 146, 15, 0.25) !important;
 }
-div[class*="st-key-bulk_process_demo"] button:hover {
+div[class*="st-key-bulk_process_demo"] button:not(:disabled):hover {
     filter: brightness(1.04);
 }
 div[class*="st-key-bulk_process_demo"] button:disabled {
-    opacity: 0.55 !important;
+    background: #E5E7EB !important;
+    background-image: none !important;
+    color: #6B7280 !important;
+    border: 1px solid #D1D5DB !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
 }
 /* Dashed green uploader dropzone */
 div[class*="st-key-upload_invoice_card"] [data-testid="stFileUploaderDropzone"] {
@@ -186,15 +200,14 @@ def _render_single_result(proc_res: dict[str, Any]) -> None:
 
 def _render_kpi_row(rows: list[dict[str, Any]]) -> None:
     counts = Counter(row["decision"] for row in rows)
-    c1, c2, c3, c4 = st.columns(4, gap="medium")
-    with c1:
-        theme.kpi_card("Processed", len(rows), "Total invoices", "navy")
-    with c2:
-        theme.kpi_card("Auto-approved", counts.get("AUTO_APPROVE", 0), "Passed all checks", "green")
-    with c3:
-        theme.kpi_card("Needs review", counts.get("FLAG", 0), "Waiting for a person", "amber")
-    with c4:
-        theme.kpi_card("Rejected", counts.get("REJECT", 0), "Stopped by checks", "red")
+    theme.kpi_cards_row(
+        [
+            ("Processed", len(rows), "Total invoices", "navy"),
+            ("Auto-approved", counts.get("AUTO_APPROVE", 0), "Passed all checks", "green"),
+            ("Needs review", counts.get("FLAG", 0), "Waiting for a person", "amber"),
+            ("Rejected", counts.get("REJECT", 0), "Stopped by checks", "red"),
+        ]
+    )
 
 
 def _render_attention_table(rows: list[dict[str, Any]]) -> None:
@@ -243,7 +256,33 @@ def _render_attention_table(rows: list[dict[str, Any]]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Hero Banner with SVG + Amber Bulk Button
+# Hero Banner (Headline, Plain Sentence, Illustration Only)
+# ---------------------------------------------------------------------------
+with st.container(key="hero_banner"):
+    hero_left, hero_right = st.columns([1.45, 1], vertical_alignment="center")
+    with hero_left:
+        st.markdown(
+            "<h2 style='color:#FFFFFF !important;font-size:clamp(1.55rem,2.4vw,2.1rem) !important;"
+            "line-height:1.2 !important;margin:0 0 10px 0 !important;'>"
+            "Invoices checked in seconds, with every decision explained</h2>"
+            "<p style='color:rgba(255,255,255,0.92);font-size:1rem;line-height:1.5;margin:0;'>"
+            "Drop a supplier invoice. Every field is read, checked against your records, "
+            "and only exceptions come to you.</p>",
+            unsafe_allow_html=True,
+        )
+
+    with hero_right:
+        hero_uri = _svg_data_uri(HERO_SVG_PATH)
+        if hero_uri:
+            st.markdown(
+                f"<div style='display:flex;justify-content:center;align-items:center;'>"
+                f"<img src='{hero_uri}' alt='Invoice validation flow' style='max-width:270px;width:100%;height:auto;'/>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+# ---------------------------------------------------------------------------
+# Sample Invoices Card (Separated White Card)
 # ---------------------------------------------------------------------------
 existing_total = 0
 list_check_error: str | None = None
@@ -254,65 +293,49 @@ try:
 except ApiError as exc:
     list_check_error = labels.friendly_ui_error(exc)
 
-with st.container(key="hero_banner"):
-    hero_left, hero_right = st.columns([1.45, 1], vertical_alignment="center")
-    with hero_left:
+with st.container(border=True, key="sample_invoices_card"):
+    st.subheader("Sample invoices")
+    st.caption("Process all 40 sample invoices in one batch to populate the queue and dashboard.")
+
+    if list_check_error:
+        st.warning(list_check_error)
+
+    confirm_duplicates = True
+    if existing_total > 0:
         st.markdown(
-            "<h2 style='color:#FFFFFF !important;font-size:clamp(1.55rem,2.4vw,2.1rem) !important;"
-            "line-height:1.2 !important;margin:0 0 8px 0 !important;'>"
-            "Invoices checked in seconds, with every decision explained</h2>"
-            "<p style='color:rgba(255,255,255,0.92);font-size:1rem;line-height:1.45;margin:0 0 14px 0;'>"
-            "Drop a supplier invoice. The AI reads it, the rules check it, and only the doubtful ones come to you.</p>",
+            "<div style='background-color:#FFF8E6;border-left:4px solid #F2A93B;border-radius:10px;"
+            "padding:12px 14px;color:#6B4A00;font-size:0.93rem;font-weight:600;line-height:1.45;'>"
+            f"{existing_total} invoice(s) are already loaded. "
+            "Running this batch again will create duplicate invoices that will be rejected."
+            "</div>",
             unsafe_allow_html=True,
         )
+        confirm_duplicates = st.checkbox("I understand", key="bulk_confirm_duplicates")
 
-        if list_check_error:
-            st.warning(list_check_error)
-
-        confirm_duplicates = True
-        if existing_total > 0:
-            st.warning(
-                f"{existing_total} invoice(s) are already loaded. "
-                "Running this batch again will create duplicate invoices that will be rejected."
-            )
-            confirm_duplicates = st.checkbox("I understand", key="bulk_confirm_duplicates")
-
-        run_bulk = st.button(
-            "Process all demo invoices",
-            key="bulk_process_demo",
-            disabled=(existing_total > 0 and not confirm_duplicates),
-        )
-
-    with hero_right:
-        hero_uri = _svg_data_uri(HERO_SVG_PATH)
-        if hero_uri:
-            st.markdown(
-                f"<div style='display:flex;justify-content:center;align-items:center;'>"
-                f"<img src='{hero_uri}' alt='Invoice validation flow' style='max-width:290px;width:100%;height:auto;'/>"
-                f"</div>",
-                unsafe_allow_html=True,
-            )
+    run_bulk = st.button(
+        "Process all demo invoices",
+        key="bulk_process_demo",
+        disabled=(existing_total > 0 and not confirm_duplicates),
+    )
 
 # ---------------------------------------------------------------------------
 # 5 Step Cards Row
 # ---------------------------------------------------------------------------
-step_cols = st.columns(5, gap="small")
-for col, (num, title, color) in zip(step_cols, STEP_ITEMS):
-    with col:
-        theme.step_card(num, title, color)
+theme.step_cards_row(STEP_ITEMS)
 
 # ---------------------------------------------------------------------------
 # Run Bulk Processing (when clicked) or load saved rows
 # ---------------------------------------------------------------------------
-kpi_slot = st.empty()
-progress_slot = st.empty()
-
 if run_bulk:
+    kpi_slot = st.empty()
+    progress_slot = st.empty()
     demo_paths = sorted(DEMO_INVOICES_DIR.glob("invoice_*.pdf"))
     if not demo_paths:
         st.warning("No sample invoice PDFs were found.")
         rows: list[dict[str, Any]] = st.session_state.get("bulk_demo_results") or []
         failures: list[dict[str, str]] = st.session_state.get("bulk_demo_errors") or []
+        with kpi_slot.container():
+            _render_kpi_row(rows)
     else:
         total_files = len(demo_paths)
         rows = []
@@ -367,8 +390,7 @@ if run_bulk:
 else:
     rows = st.session_state.get("bulk_demo_results") or []
     failures = st.session_state.get("bulk_demo_errors") or []
-    with kpi_slot.container():
-        _render_kpi_row(rows)
+    _render_kpi_row(rows)
 
 if failures:
     st.error(f"{len(failures)} invoice(s) could not be processed.")

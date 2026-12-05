@@ -76,7 +76,7 @@ html, body, .stApp {
 }
 
 [data-testid="stVerticalBlock"] {
-    gap: 0.85rem;
+    gap: 16px;
 }
 
 /* Bold navy headings */
@@ -115,13 +115,33 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     padding: 18px 20px !important;
 }
 
-/* Equal-height KPI card rows */
-div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) {
-    align-items: stretch !important;
+/* Responsive grids for KPI and workflow step cards (zero height collapse or overlap) */
+.ap-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+    width: 100%;
 }
-div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) > div[data-testid="stColumn"] > div,
-div[data-testid="stHorizontalBlock"]:has(.ap-kpi-card) div[data-testid="stVerticalBlockBorderWrapper"] {
-    height: 100% !important;
+.ap-step-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+    width: 100%;
+}
+@media (max-width: 1100px) {
+    .ap-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ap-step-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .ap-kpi-grid, .ap-step-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* Metric typography */
@@ -276,30 +296,52 @@ def apply_theme() -> None:
     st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 
-def kpi_card(label: str, value: Any, caption: str = "", gradient: str = "navy") -> None:
-    """Render a gradient KPI card with white text and a faint corner circle."""
+def kpi_card_html(label: str, value: Any, caption: str = "", gradient: str = "navy") -> str:
+    """Return HTML for a gradient KPI card with white text and a faint corner circle."""
     bg_gradient = GRADIENTS.get(gradient, gradient)
+    val_str = str(value)
+    val_font = (
+        "clamp(1.15rem, 1.45vw, 1.55rem)"
+        if len(val_str) > 8
+        else "clamp(1.6rem, 2.2vw, 2.05rem)"
+    )
     caption_html = (
-        f"<div style='display:inline-block;margin-top:10px;padding:4px 10px;border-radius:999px;"
-        f"background:rgba(255,255,255,0.18);color:#FFFFFF;font-size:0.84rem;font-weight:600;'>"
-        f"{escape(str(caption))}</div>"
+        f"<div style='display:inline-block;align-self:flex-start;margin-top:10px;padding:4px 10px;"
+        f"border-radius:999px;background:rgba(255,255,255,0.18);color:#FFFFFF;"
+        f"font-size:0.82rem;font-weight:600;white-space:nowrap;max-width:100%;"
+        f"overflow:hidden;text-overflow:ellipsis;'>{escape(str(caption))}</div>"
         if caption
         else ""
     )
-    card_html = (
+    return (
         f"<div class='ap-kpi-card' style='position:relative;overflow:hidden;border-radius:18px;"
-        f"padding:20px 22px;background:{bg_gradient};color:#FFFFFF;"
-        f"box-shadow:0 8px 20px rgba(20,33,61,0.12);min-height:142px;'>"
+        f"padding:18px 20px;background:{bg_gradient};color:#FFFFFF;min-width:0;height:100%;"
+        f"display:flex;flex-direction:column;justify-content:space-between;"
+        f"box-shadow:0 8px 20px rgba(20,33,61,0.12);'>"
         f"<div style='position:absolute;right:-22px;bottom:-28px;width:110px;height:110px;"
         f"border-radius:999px;background:rgba(255,255,255,0.12);pointer-events:none;'></div>"
-        f"<div style='font-size:0.95rem;font-weight:600;opacity:0.92;margin-bottom:6px;'>"
+        f"<div style='min-width:0;'>"
+        f"<div style='font-size:clamp(0.78rem,0.95vw,0.92rem);font-weight:600;opacity:0.94;"
+        f"margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>"
         f"{escape(str(label))}</div>"
-        f"<div style='font-size:2.1rem;font-weight:800;line-height:1.1;letter-spacing:-0.02em;'>"
-        f"{escape(str(value))}</div>"
+        f"<div style='font-size:{val_font};font-weight:800;line-height:1.15;"
+        f"letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>"
+        f"{escape(val_str)}</div>"
+        f"</div>"
         f"{caption_html}"
         f"</div>"
     )
-    st.markdown(card_html, unsafe_allow_html=True)
+
+
+def kpi_card(label: str, value: Any, caption: str = "", gradient: str = "navy") -> None:
+    """Render a gradient KPI card with white text and a faint corner circle."""
+    st.markdown(kpi_card_html(label, value, caption, gradient), unsafe_allow_html=True)
+
+
+def kpi_cards_row(cards: list[tuple[str, Any, str, str]]) -> None:
+    """Render a uniform-height 4-column grid of KPI cards with 16px gaps."""
+    cards_markup = "".join(kpi_card_html(lbl, val, cap, grad) for lbl, val, cap, grad in cards)
+    st.markdown(f"<div class='ap-kpi-grid'>{cards_markup}</div>", unsafe_allow_html=True)
 
 
 def pill(text: str, kind: str = "info") -> str:
@@ -318,11 +360,11 @@ def step_card_html(number: int | str, title: str, color: str = "green") -> str:
     return (
         f"<div style='background:#FFFFFF;border:1px solid #E6E3DA;border-radius:14px;"
         f"padding:10px 14px;box-shadow:0 2px 8px rgba(20,33,61,0.04);"
-        f"display:flex;align-items:center;gap:10px;white-space:nowrap;'>"
+        f"display:flex;align-items:center;gap:10px;min-width:0;'>"
         f"<span style='background:{circle_bg};color:#FFFFFF;width:28px;height:28px;"
         f"border-radius:999px;display:inline-flex;align-items:center;justify-content:center;"
         f"font-size:0.86rem;font-weight:800;flex-shrink:0;'>{escape(str(number))}</span>"
-        f"<span style='color:#14213D;font-weight:700;font-size:0.96rem;'>{escape(str(title))}</span>"
+        f"<span style='color:#14213D;font-weight:700;font-size:0.94rem;line-height:1.25;'>{escape(str(title))}</span>"
         f"</div>"
     )
 
@@ -330,6 +372,12 @@ def step_card_html(number: int | str, title: str, color: str = "green") -> str:
 def step_card(number: int | str, title: str, color: str = "green") -> None:
     """Render a white rounded workflow step card with a colored number circle."""
     st.markdown(step_card_html(number, title, color), unsafe_allow_html=True)
+
+
+def step_cards_row(steps: tuple[tuple[int | str, str, str], ...]) -> None:
+    """Render workflow step cards in a non-overlapping responsive CSS grid."""
+    items_markup = "".join(step_card_html(num, title, color) for num, title, color in steps)
+    st.markdown(f"<div class='ap-step-grid'>{items_markup}</div>", unsafe_allow_html=True)
 
 
 def render_sidebar_brand(debug_mock: bool = False) -> None:
@@ -359,7 +407,7 @@ def render_sidebar_brand(debug_mock: bool = False) -> None:
         f"AP AI Employee{debug_badge}</div>"
         "</div>"
         "<div style='color:#6B7785;font-size:0.86rem;line-height:1.35;'>"
-        "AI reads. Python decides.<br/>Humans judge."
+        "Supplier invoices,<br/>read, checked and routed."
         "</div>"
         "</div>"
     )
