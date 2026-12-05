@@ -261,6 +261,23 @@ def test_changed_prompt_hash_misses_cache(monkeypatch: pytest.MonkeyPatch) -> No
     assert mock_llm.call_count == 2
 
 
+def test_changed_ocr_version_misses_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify a cache entry created under an older OCR_VERSION is treated as a miss."""
+    pdf_path = str(INVOICES_DIR / "invoice_0024.pdf")
+    llm_json = _truth_to_llm_json("invoice_0024.pdf")
+
+    with (
+        patch("extraction.reader.read_pdf_text", return_value="Scanned text placeholder " * 5),
+        patch("extraction.reader.ask_llm", return_value=llm_json) as mock_llm,
+    ):
+        monkeypatch.setattr(reader, "OCR_VERSION", "ocr-v1")
+        reader.extract_invoice(pdf_path)
+        monkeypatch.setattr(reader, "OCR_VERSION", "ocr-v2")
+        reader.extract_invoice(pdf_path)
+
+    assert mock_llm.call_count == 2
+
+
 def test_file_name_never_contains_directory_path() -> None:
     """Verify returned file_name is always reduced to a base filename."""
     llm_json = _truth_to_llm_json("invoice_0001.pdf")

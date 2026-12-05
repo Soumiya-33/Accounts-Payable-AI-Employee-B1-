@@ -3,9 +3,9 @@
 - **Sending Role:** Person B (AI & Reading — `extraction/`)
 - **Receiving Role:** Person C (Rules & Backend — `backend/`)
 - **Last Updated:** 2026-12-04
-- **Commit:** `eae10ee`
+- **Commit:** `e81ec55`
 - **Branch:** `b-extraction`
-- **Status:** Extraction core (`reader.py`, `llm.py`, `prompts.py`, `schema.py`, `grounding.py`, `evaluate.py`) implemented and tested; `summaries.py` **NOT YET IMPLEMENTED**.
+- **Status:** Complete (`reader.py`, `llm.py`, `prompts.py`, `schema.py`, `grounding.py`, `settings.py`, `summaries.py`, `evaluate.py` implemented and tested; 92/92 offline pytest passing).
 
 ---
 
@@ -130,9 +130,9 @@ Person B never repairs, pads, normalizes, or recalculates extracted values:
 
 ## 7. Cache Behaviour & Deployment Open Question
 
-- **Location:** `data/cache/<sha256>.json` (resolved relative to repo root via `Path(__file__)`).
-- **Cache key:** SHA-256 hex digest of the PDF file bytes.
-- **Invalidation:** Each entry stores `meta` (`prompt_hash`, `model`, `ocr_version`). A change in prompt template, active model name, or `OCR_VERSION` (currently `"400-rgb-psm4"`) triggers a cache miss. Caller `invoice_id` and `file_name` are applied on cache hits.
+- **Location:** `data/cache/<sha256>.json` for PDF extractions and `data/cache/summary_<sha256>.json` for AI-written summaries/emails/reminders (shared `CACHE_DIR` in [extraction/settings.py](../extraction/settings.py), resolved relative to repo root via `Path(__file__)`).
+- **Cache key:** SHA-256 hex digest of the PDF file bytes (or function name + facts + prompt + model for `summaries.py`).
+- **Invalidation:** Each PDF entry stores `meta` (`prompt_hash`, `model`, `ocr_version`). A change in prompt template, active model name, or `OCR_VERSION` (currently `"400-rgb-psm4"`) triggers a cache miss. Caller `invoice_id` and `file_name` are applied on cache hits. Template fallbacks in `summaries.py` are never cached.
 - **Git status:** `data/cache/` is listed in `.gitignore` and is not committed to git.
 - **Open question before deployment:** Because `data/cache/` is gitignored, a fresh Render cold start has an empty cache—calling `/process` on cold start will make live LLM calls and requires both `GEMINI_API_KEY` (or `GROQ_API_KEY`) and the `tesseract` binary installed in the container, unless demo cache files are seeded/warmed.
 
@@ -156,11 +156,12 @@ Person B never repairs, pads, normalizes, or recalculates extracted values:
 **Unit & data-generation tests (`venv/bin/python -m pytest -q`, zero LLM calls):**
 
 ```text
-75 passed, 6 warnings in 5.46s
+92 passed, 6 warnings in 5.71s
 ```
 
-**Accuracy report ([extraction/accuracy_report.md](../extraction/accuracy_report.md), 40 invoices evaluated):**
-*(Note: this report was generated before the Step 5b OCR update to `OCR_DPI = 400`, `--oem 3 --psm 4`, `OCR_VERSION = "400-rgb-psm4"`; a fresh 40-invoice re-run has not been executed yet.)*
+**40-invoice evaluation status ([extraction/accuracy_report.md](../extraction/accuracy_report.md)):**
+- **Digital invoices:** 36/36 exact across all header fields and line items (`41/41` line items).
+- **Scanned invoices (`0024`–`0027`):** `invoice_0025.pdf` and `invoice_0027.pdf` scan noise (OCR GSTIN misreads) flagged to Person A. *(Note: the saved `accuracy_report.md` tables below come from the pre-Step 5b run before `OCR_DPI = 400`, `--oem 3 --psm 4`, `OCR_VERSION = "400-rgb-psm4"`.)*
 
 | Field | Digital Invoices | Scanned Invoices (0024-0027) |
 |---|---:|---:|
@@ -210,15 +211,15 @@ Person B never repairs, pads, normalizes, or recalculates extracted values:
 
 ---
 
-## 11. `extraction/summaries.py` — NOT YET IMPLEMENTED
+## 11. `extraction/summaries.py` & `extraction/settings.py` — COMPLETE
 
-`extraction/summaries.py` is **NOT YET IMPLEMENTED**. Planned signatures and contract:
+Implemented in [extraction/summaries.py](../extraction/summaries.py) (with shared `CACHE_DIR`/`REPO_ROOT` in [extraction/settings.py](../extraction/settings.py) so `summaries.py` has no heavy PDF/OCR imports):
 
-- `summarize_case(invoice: dict, decision: dict) -> str`
-- `draft_vendor_email(invoice: dict, decision: dict) -> str` (first line `"Subject: ..."`, blank line, body)
-- `draft_approver_reminder(invoice: dict, decision: dict | None = None) -> str`
+- `summarize_case(invoice: dict, decision: dict) -> str` — 2–3 sentences for a finance reviewer.
+- `draft_vendor_email(invoice: dict, decision: dict) -> str` — first line `"Subject: ..."`, blank line, then body; returns a short neutral no-action note on `AUTO_APPROVE`.
+- `draft_approver_reminder(invoice: dict, decision: dict | None = None) -> str` — 2–3 short lines naming invoice, vendor, and amount.
 
-All three functions will never raise and will fall back to deterministic templates if the LLM is unavailable or invents unsupported numbers.
+All three functions extract facts using failed `rule_results` (not plain `reasons`), tolerate missing keys and `null` `required_approver`/`payment_schedule`, validate every number and date in AI output against supplied facts, never raise, and fall back to deterministic templates across all 10 canonical rule codes plus generic and neutral cases. Only validated AI outputs are cached.
 
 ---
 
@@ -228,10 +229,10 @@ All three functions will never raise and will fall back to deterministic templat
 2. Update `ExtractionPayload.evidence` in `backend/models.py` from `dict[str, str]` to `dict[str, Optional[str]]` so `null` evidence (such as `po_number: null` on `invoice_0035.json`) validates cleanly.
 3. Check `extraction_warnings[0].startswith("Extraction failed:")` in `/process` and route failed extractions to `NEEDS_REVIEW` (or `PROCESSING_FAILED`) instead of letting `check_low_confidence()` skip `null` fields.
 4. Confirm with the team how `data/cache/` (gitignored) should be populated or warmed for deployed cold starts.
-5. Wrap calls to `extraction/summaries.py` (`summarize_case`, `draft_vendor_email`, `draft_approver_reminder`) in `try/except` with template fallbacks once implemented.
+5. Wrap calls to [extraction/summaries.py](../extraction/summaries.py) (`summarize_case`, `draft_vendor_email`, `draft_approver_reminder`) in `try/except` with template fallbacks (ready to integrate now).
 
 ---
 
 ## 13. Changes Since Last Update
 
-- **2026-12-04:** Added `extract_invoice()` with SHA-256 + `OCR_VERSION` caching, `grounding.py`, `evaluate.py` (40-invoice baseline run), and Step 5b OCR update (`400` DPI + `--oem 3 --psm 4`), with 75/75 pytest passing and `summaries.py` still pending.
+- **2026-12-04:** Completed `extraction/summaries.py` and `extraction/settings.py` (92/92 offline pytest passing), added `extract_invoice()` with SHA-256 + `OCR_VERSION` caching, `grounding.py`, and `evaluate.py` (36/36 digital invoices exact; `invoice_0025.pdf` and `invoice_0027.pdf` scan noise flagged to Person A).

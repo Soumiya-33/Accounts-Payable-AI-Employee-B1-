@@ -34,6 +34,7 @@ from extraction.grounding import (
 from extraction.llm import GEMINI_MODEL, GROQ_MODEL, LLMError, ask_llm
 from extraction.prompts import build_extraction_prompt, get_prompt_hash
 from extraction.schema import ExtractedInvoice, LLMInvoiceFields
+from extraction.settings import CACHE_DIR, REPO_ROOT
 
 try:
     import pytesseract
@@ -43,9 +44,9 @@ except ImportError:  # pragma: no cover - handled gracefully if not installed
 logger = logging.getLogger(__name__)
 
 MIN_TEXT_CHARS = 50
-OCR_DPI = 200
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = REPO_ROOT / "data" / "cache"
+OCR_DPI = 400
+OCR_TESSERACT_CONFIG = "--oem 3 --psm 4"
+OCR_VERSION = "400-rgb-psm4"
 
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
@@ -82,7 +83,7 @@ def _ocr_page(page: pymupdf.Page, dpi: int) -> str:
     pixmap = page.get_pixmap(dpi=dpi, alpha=False)
     image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
     try:
-        text = pytesseract.image_to_string(image)
+        text = pytesseract.image_to_string(image, config=OCR_TESSERACT_CONFIG)
     finally:
         image.close()
     return text.strip()
@@ -205,6 +206,7 @@ def _get_cache_meta() -> dict[str, str]:
     return {
         "prompt_hash": get_prompt_hash(),
         "model": model_name,
+        "ocr_version": OCR_VERSION,
     }
 
 
