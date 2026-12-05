@@ -1,0 +1,22 @@
+## Person C (Rules & Backend): status as of 2026-12-05
+
+**Done and merged to main (PR #11 and a follow-up PR):**
+- DB schema (8 tables), reference CSV loading, and cold-start seeding on startup (schema and CSVs load automatically if the DB is empty)
+- All 10 rules, decide() (REJECT > FLAG > AUTO_APPROVE), approval routing, payment schedule, audit logging
+- All contract endpoints: /health, upload, process, list, detail, review, stats, audit, send-email
+- Extraction adapter (calls Person B's extract_invoice; "Extraction failed:" payloads become PROCESSING_FAILED and a 503)
+- Summaries and vendor email drafts wired in with fallbacks (set DISABLE_SUMMARIES=1 to skip them)
+- backend/eval_ground_truth.py: runs all 40 invoices against ground_truth.json
+
+**Result:** 36/40 correct locally. All 11 FLAG and the 1 REJECT match. The 4 misses are the scanned invoices 0024-0027, which fail only because Tesseract isn't installed on my machine.
+
+**Behaviors chosen (not yet in API_CONTRACTS.md):**
+- Calling /process again returns the existing result and creates nothing new.
+- Review: APPROVE -> PROCESSED (open question: PAID_SCHEDULED?), REJECT -> REJECTED, REQUEST_CORRECTION stays NEEDS_REVIEW.
+- LOW_CONFIDENCE and PO_MISSING follow ground_truth.json: missing fields are reported by the specific rule (PO_MISSING, VENDOR_UNKNOWN), not by LOW_CONFIDENCE.
+- statutory_deadline is always null (MSME rule not approved); money_protected is null.
+- CONFIDENCE_THRESHOLD comes from the environment (default 0.80). Person B should match it.
+
+**Handed to Person A:** remaining tests, scan check, deploy (see below).
+
+**Setup:** set DATABASE_PATH (a file inside backend/), then uvicorn backend.main:app. Needs GEMINI_API_KEY in a gitignored .env for extraction.
