@@ -260,14 +260,21 @@ def _process_invoice(conn, payload):
                 )
     except Exception as exc:
         logger.warning("Saving summaries failed: %s", type(exc).__name__)
+        saved = conn.execute(
+        "SELECT summary_text, email_draft FROM invoices WHERE invoice_id = ?",
+        (invoice_id,),
+    ).fetchone()
+
     return {
         "invoice_id": invoice_id,
         "decision": decision,
         "status": status,
         "reasons": outcome["reasons"],
         "rule_results": outcome["rule_results"],
-        "required_approver":required_approver,
-        "payment_schedule": payment_schedule
+        "required_approver": required_approver,
+        "payment_schedule": payment_schedule,
+        "summary_text": saved["summary_text"],
+        "email_draft": saved["email_draft"],
     }
 def process_invoice(conn, payload):
     """Run processing; on failure mark the invoice PROCESSING_FAILED, then re-raise."""
