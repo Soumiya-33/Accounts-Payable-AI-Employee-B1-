@@ -6,3 +6,13 @@ Hi! My backend is merged into main (code complete). Can you take the remaining t
 4. Deploy (Render): set DATABASE_PATH, UPLOAD_DIR and GEMINI_API_KEY. The DB reseeds itself on startup, but it resets on restart without a persistent disk. Tesseract can't be installed on a plain Python service, so scans need a Dockerfile with Tesseract, or accept that they fail on the demo server.
 
 Tell me about any rule or endpoint bug the tests find and I'll fix it.
+
+---
+
+## Person A Release-Readiness Response (2026-12-06)
+
+- **Review Status Alignment:** Confirmed `backend/main.py` (`REVIEW_STATUS["APPROVE"]`) already sets `"PAID_SCHEDULED"`.
+- **Tests Completed:** Added `tests/conftest.py`, `tests/test_rules.py`, `tests/test_api.py`, and `tests/test_end_to_end.py` alongside `tests/test_processor_and_repeat_process.py` and `tests/test_rules_fixes.py`. Full `pytest` suite result: `142 passed, 1 skipped` (`tests/test_extract_invoice.py:82` skipped locally because `tesseract` binary is not installed).
+- **Live Ground-Truth Evaluation (`python -m backend.eval_ground_truth`):** `36/40` (`90.0%`) — all 36 digital invoices matched (`24 AUTO_APPROVE`, `11 FLAG`, `1 REJECT`); scans `0024-0027` failed safely with `503 EXTRACTION_FAILED` locally due to missing Windows `tesseract` binary (NSIS installer blocked on interactive UAC elevation). Original `data/invoices/` and `data/ground_truth.json` were not altered.
+- **Docker & Render Prep:** Added root `Dockerfile` (`python:3.12-slim` + `tesseract-ocr`, `/tmp` DB/uploads, `$PORT`) and `.dockerignore`. Local Docker build/run is blocked because Docker Desktop/WSL is not installed on this Windows host; Render deployment awaits manual Render Web Service setup and `GEMINI_API_KEY` configuration.
+- **Security Note:** FastAPI endpoints have no authentication/authorization controls; deploy with synthetic demo data only.

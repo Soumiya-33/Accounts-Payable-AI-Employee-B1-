@@ -18,8 +18,10 @@ Baton Pass is the official operational handoff mechanism between roles in the **
 | File | Purpose |
 |---|---|
 | [README.md](README.md) | Baton Pass purpose, rules, and file index |
-| [SHARED_HANDOFF.md](SHARED_HANDOFF.md) | Project-wide status, branch/commit metadata, contracts, and commands |
+| [SHARED_HANDOFF.md](SHARED_HANDOFF.md) | Project-wide status, branch/commit metadata, contracts, deployment & commands |
 | [PERSON_A_TO_B.md](PERSON_A_TO_B.md) | Person A → Person B handoff (40 PDFs, scans, truth schema, evaluation) |
 | [PERSON_A_TO_C.md](PERSON_A_TO_C.md) | Person A → Person C handoff (CSVs, rules, boundaries, reset safety) |
 | [PERSON_A_TO_D.md](PERSON_A_TO_D.md) | Person A → Person D handoff (dataset distribution, UI/API contract boundary) |
+| [person%20c-a](person%20c-a) | Person C → Person A integration handoff and release-readiness response |
+| [person%20c%20status](person%20c%20status) | Person C backend milestone status summary |
 | [HANDOFF_TEMPLATE.md](HANDOFF_TEMPLATE.md) | Reusable template for Person B, C, and D handoffs |

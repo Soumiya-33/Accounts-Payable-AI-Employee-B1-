@@ -18,12 +18,17 @@
 
 | File | Owner | Focus |
 |---|---|---|
-| `tests/conftest.py` | A & C | Shared fixtures: synthetic vendors, POs, receipts, temp SQLite DB, FastAPI `TestClient` |
+| `tests/conftest.py` | A & C | Shared isolated fixtures: temp SQLite DB (`DATABASE_PATH`), isolated `UPLOAD_DIR`, synthetic master data, FastAPI `TestClient` |
 | `tests/test_data_generation.py` | A | Seed `42` reproducibility, 10 official vs 2 unknown vendors, GSTIN shape, 40 PDFs, 4 scans, ground-truth consistency |
-| `tests/test_invoice_extraction.py` | B & A | PyMuPDF digital text, Tesseract OCR fallback (`< 50` chars), JSON fence stripping, Pydantic validation, grounding confidence (`0.0` on ungrounded), SHA-256 cache hit/invalidation, LLM timeout/fallback |
-| `tests/test_rules.py` | A & C | Pass, fail, and edge cases for all 10 rules (`LOW_CONFIDENCE`, `VENDOR_UNKNOWN`, `GSTIN_FORMAT`, `DUPLICATE_EXACT`, `DUPLICATE_POSSIBLE`, `PO_MISSING`, `PRICE_MISMATCH`, `QTY_OVER_RECEIVED`, `MATHS_ERROR`, `BANK_CHANGED`) + `decide()`, `routing.py`, `payments.py` |
-| `tests/test_api.py` | C & A | `/health`, `/invoices/upload` (valid & non-PDF), `/invoices/{id}/process`, `/invoices?status=...`, `/invoices/{id}`, `/invoices/{id}/review` (valid & invalid transitions), `/stats`, `/audit/{id}` |
-| `tests/test_end_to_end.py` | A | Loads all 40 demo PDFs, uploads & processes via backend, compares decisions & rule codes against `data/ground_truth.json`, prints accuracy table |
+| `tests/test_invoice_extraction.py` | B & A | Schema validation, malformed GSTIN / missing PO / printed total preservation |
+| `tests/test_extract_invoice.py` | B & A | PyMuPDF digital text, Tesseract OCR fallback (`< 50` chars), JSON fence stripping, grounding confidence, SHA-256 cache hit/invalidation, LLM timeout/fallback |
+| `tests/test_summaries.py` | B | AI summary/email/reminder generation, numeric hallucination fallback, and caching |
+| `tests/test_evaluate.py` | B | Extraction accuracy comparison helpers and rate-limit handling |
+| `tests/test_processor_and_repeat_process.py` | C & A | Summary persistence on `/process`, fallback behavior, and idempotent repeat `/process` |
+| `tests/test_rules_fixes.py` | C & A | `QTY_OVER_RECEIVED` Decimal precision, optional `BANK_CHANGED` last-4, normalized duplicate checks, `2.00%`/`2.01%`/`2.50%` variance & `50,000`/`2,00,000` approval boundaries |
+| `tests/test_rules.py` | A & C | `VENDOR_UNKNOWN`, `GSTIN_FORMAT`, `PO_MISSING`, `MATHS_ERROR`, `LOW_CONFIDENCE`, `decide()` precedence, and `payments.py` schedule logic |
+| `tests/test_api.py` | C & A | `/health`, `/invoices/upload` (valid + 400/413/415), `/invoices/{id}/process` (409/503), `/invoices`, `/invoices/{id}`, `/invoices/{id}/review` (201/409/422), `/stats`, `/audit/{id}`, `/invoices/{id}/send-email` |
+| `tests/test_end_to_end.py` | A | Uploads & processes all 40 demo PDFs through FastAPI against `data/ground_truth.json` in an isolated DB (`28/11/1`), plus explicit failure reporting in `backend/eval_ground_truth.py` |
 
 ---
 

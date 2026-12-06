@@ -31,17 +31,22 @@ def normalize(value):
     return re.sub(r"\s+", " ", str(value or "").strip().lower())
 
 
+def _normalize_gstin(value):
+    return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def _normalize_invoice_number(value):
+    return str(value or "").strip().lower()
+
+
 def find_vendor(conn, invoice):
-    gstin = normalize(invoice.get("vendor_gstin"))
+    gstin = _normalize_gstin(invoice.get("vendor_gstin"))
 
     if gstin:
-        vendor = conn.execute(
-            "SELECT * FROM vendors WHERE LOWER(gstin) = ?",
-            (gstin,)
-        ).fetchone()
-
-        if vendor:
-            return vendor
+        vendors = conn.execute("SELECT * FROM vendors").fetchall()
+        for vendor in vendors:
+            if _normalize_gstin(vendor["gstin"]) == gstin:
+                return vendor
 
     name = normalize(invoice.get("vendor_name"))
 
@@ -114,7 +119,7 @@ def check_vendor_unknown(conn, invoice):
 
 # RULE 2: DUPLICATE_EXACT
 def check_duplicate_exact(conn, invoice):
-    invoice_number = invoice.get("invoice_number")
+    invoice_number = _normalize_invoice_number(invoice.get("invoice_number"))
     vendor = find_vendor(conn, invoice)
 
     if not invoice_number or not vendor:
@@ -125,29 +130,27 @@ def check_duplicate_exact(conn, invoice):
             "Insufficient information for exact duplicate check."
         )
 
-    existing = conn.execute(
+    target_gstin = _normalize_gstin(vendor["gstin"])
+    existing_rows = conn.execute(
         """
-        SELECT invoice_id
+        SELECT invoice_id, invoice_number, vendor_gstin
         FROM invoices
         WHERE invoice_id != ?
-          AND LOWER(invoice_number) = LOWER(?)
-          AND vendor_gstin = ?
-        LIMIT 1
         """,
-        (
-            invoice["invoice_id"],
-            invoice_number,
-            vendor["gstin"]
-        )
-    ).fetchone()
+        (invoice["invoice_id"],)
+    ).fetchall()
 
-    if existing:
-        return result(
-            "DUPLICATE_EXACT",
-            False,
-            "REJECT",
-            f"Exact duplicate invoice found: {existing['invoice_id']}."
-        )
+    for existing in existing_rows:
+        if (
+            _normalize_invoice_number(existing["invoice_number"]) == invoice_number
+            and _normalize_gstin(existing["vendor_gstin"]) == target_gstin
+        ):
+            return result(
+                "DUPLICATE_EXACT",
+                False,
+                "REJECT",
+                f"Exact duplicate invoice found: {existing['invoice_id']}."
+            )
 
     return result(
         "DUPLICATE_EXACT",
@@ -249,28 +252,32 @@ def check_duplicate_possible(conn, invoice):
             "Invoice total is unavailable."
         )
 
+    target_gstin = _normalize_gstin(vendor["gstin"])
+    current_invoice_number = _normalize_invoice_number(invoice.get("invoice_number"))
+
     existing_rows = conn.execute(
         """
-        SELECT invoice_id, invoice_number, total, invoice_date
+        SELECT invoice_id, invoice_number, vendor_gstin, total, invoice_date
         FROM invoices
         WHERE invoice_id != ?
-          AND vendor_gstin = ?
           AND invoice_date = ?
           AND total IS NOT NULL
         """,
         (
             invoice["invoice_id"],
-            vendor["gstin"],
             invoice["invoice_date"]
         )
     ).fetchall()
 
     for existing in existing_rows:
+        if _normalize_gstin(existing["vendor_gstin"]) != target_gstin:
+            continue
+
         old_total = money(existing["total"])
 
         if (
             old_total == total
-            and existing["invoice_number"] != invoice.get("invoice_number")
+            and _normalize_invoice_number(existing["invoice_number"]) != current_invoice_number
         ):
             return result(
                 "DUPLICATE_POSSIBLE",
@@ -390,17 +397,20 @@ def check_qty_over_received(conn, invoice):
 
         invoice_qty = money(item.get("quantity"))
 
-        received_row = conn.execute(
+        receipt_rows = conn.execute(
             """
-            SELECT COALESCE(SUM(CAST(quantity_received AS REAL)), 0)
-            AS received
+            SELECT quantity_received
             FROM receipts
             WHERE po_line_id = ? AND po_number = ?
             """,
             (po_line["po_line_id"], po_number)
-        ).fetchone()
+        ).fetchall()
 
-        received_qty = Decimal(str(received_row["received"]))
+        received_qty = Decimal("0")
+        for row in receipt_rows:
+            qty = money(row["quantity_received"])
+            if qty is not None:
+                received_qty += qty
 
         if invoice_qty is None:
             return result(
@@ -500,17 +510,18 @@ def check_bank_changed(conn, invoice):
             "Bank check skipped because vendor is unknown."
         )
 
-    invoice_bank = invoice.get("bank_account_last4")
+    invoice_bank = str(invoice.get("bank_account_last4") or "").strip()
+    vendor_bank = str(vendor["bank_last4"] or "").strip()
 
-    if not invoice_bank:
+    if not invoice_bank or not vendor_bank:
         return result(
             "BANK_CHANGED",
-            False,
-            "FLAG",
-            "Invoice bank account details are missing."
+            True,
+            "INFO",
+            "Bank check skipped because bank account last-four digits are unavailable."
         )
 
-    if str(invoice_bank).strip() != str(vendor["bank_last4"]).strip():
+    if invoice_bank != vendor_bank:
         return result(
             "BANK_CHANGED",
             False,

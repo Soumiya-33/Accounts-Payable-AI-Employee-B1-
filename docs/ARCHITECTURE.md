@@ -75,20 +75,21 @@ The system enforces strict separation between **document intelligence (AI)**, **
 | Backend API | FastAPI + Uvicorn + Pydantic | REST endpoints, auto-generated `/docs`, strict schema validation |
 | Persistence | SQLite (`sqlite3`) | Zero-setup single-file DB at `DATABASE_PATH` (`data/ap_employee.db`) |
 | Fuzzy Matching | `rapidfuzz` | Tolerate minor vendor name formatting variance before/alongside GSTIN matching |
-| PDF & OCR | PyMuPDF (`fitz`), Pillow, `pytesseract` + Tesseract binary | Embedded text extraction + 200 DPI raster OCR for scans |
+| PDF & OCR | PyMuPDF (`fitz`), Pillow, `pytesseract` + Tesseract binary | Embedded text extraction + 400 DPI (`--oem 3 --psm 4`) raster OCR for scans |
 | LLM Providers | `google-genai` (Gemini) / `groq` (Groq) | Configurable via `LLM_PROVIDER`; free-tier friendly with SHA-256 cache |
 | Data Gen | Faker (`en_IN`), ReportLab, `pandas` | Deterministic synthetic CSVs, 3 PDF layouts, 150 DPI rotated/noisy scans |
 | Frontend | Streamlit, `requests`, `pandas` | 4-page web app with `USE_MOCK` switch |
 | Automation | n8n (Cloud/Self-hosted) | IMAP email trigger + HTTP orchestration |
-| Testing | `pytest`, `httpx`, Keploy | Unit, boundary, ground-truth E2E, and recorded API tests |
-| Hosting | Render (FastAPI), Streamlit Community Cloud (UI) | Free-tier deployment; startup hook auto-seeds DB if empty |
+| Testing | `pytest`, `httpx` | Unit, boundary, API, and 40-invoice ground-truth E2E tests |
+| Hosting | Render (Docker Web Service), Streamlit Community Cloud (UI) | Root `Dockerfile` (`python:3.12-slim` + `tesseract-ocr`); cold-start seeding on `/tmp` |
 
-> **Audit Note on Dependencies:** `requirements.txt` is currently empty (`0` bytes) and must be populated with team approval (including `python-multipart` for file uploads and `httpx` for FastAPI `TestClient`). Python and Tesseract are not currently detected on PATH in this environment.
+> **Dependency & Security Note:** Root `requirements.txt` contains pinned/minimum backend, extraction, and test dependencies. Current FastAPI endpoints are unauthenticated demo endpoints and must only be exposed with synthetic data.
 
 ---
 
 ## 5. Deployment & Resilience Architecture
 
-- **Cold-Start DB Seeding:** Free Render instances reset ephemeral disks on restart. `backend/main.py` startup event checks whether `vendors` is empty and runs `load_data.py` automatically to load `data/vendors.csv`, `data/purchase_orders.csv`, and `data/receipts.csv`.
-- **LLM Quota Protection:** All 40 demo PDFs are pre-cached under `data/cache/<sha256>.json` (note: `data/cache/` is in `.gitignore`—for hosted demo resilience, either warm the cache on startup or decide whether to commit demo cache fixtures).
-- **Local Fallback:** Full stack runs locally (`uvicorn backend.main:app` + `streamlit run ui/app.py`) as Plan B during live judging.
+- **Containerized Backend (`Dockerfile`):** Built on `python:3.12-slim` with `tesseract-ocr` installed so scanned PDF OCR works inside Render's Docker runtime, configured via `ENV DATABASE_PATH=/tmp/ap_employee.db` and `ENV UPLOAD_DIR=/tmp/uploads`, binding `$PORT` (default `8000`).
+- **Cold-Start DB Seeding & Ephemeral Storage:** Render `/tmp` storage resets when containers restart or redeploy. `backend/main.py` lifespan calls `init_db()` and `seed_if_empty()` so `data/vendors.csv`, `data/purchase_orders.csv`, and `data/receipts.csv` reload automatically on startup; uploaded PDFs, decisions, and audit rows require a persistent disk or managed database for durability.
+- **LLM Quota Protection:** Successful extractions are cached under `data/cache/<sha256>.json` (gitignored); summary/email drafting falls back to deterministic templates when `LLMError` or `DISABLE_SUMMARIES=1` occurs.
+- **Local Fallback:** Full stack runs locally (`uvicorn backend.main:app` + `streamlit run ui/app.py`).

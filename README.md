@@ -149,35 +149,77 @@ Never commit `.env`. Do not place real invoice data, credentials, or real bank d
 
 ## 7. Running the project
 
-The exact application entry points and commands must be confirmed in the implementation documents and code. Once implemented, the intended local workflow is:
+### Run locally
 
-1. Start the FastAPI backend.
-2. Start the Streamlit frontend in a second terminal.
-3. Generate or load the synthetic demo dataset.
-4. Upload/process an invoice through the UI.
-5. Review flagged invoices and inspect the audit trail.
+1. **Start the FastAPI backend:**
 
-Do not copy commands from this section until the corresponding entry-point files have been created and documented. The team must update this section with the verified commands as soon as the first runnable vertical slice exists.
+```powershell
+.venv\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000
+```
+
+- Health check: `http://127.0.0.1:8000/health` (auto-initializes SQLite and seeds the 10 vendors, 40 POs, 45 PO lines, and 45 receipt rows when empty).
+- OpenAPI docs: `http://127.0.0.1:8000/docs`.
+
+2. **Start the Streamlit frontend (second terminal):**
+
+```powershell
+.venv\Scripts\streamlit.exe run ui/app.py
+```
+
+Set `USE_MOCK=False` and `API_URL=http://127.0.0.1:8000` in `.env` to connect to the local backend, or `USE_MOCK=True` for offline UI demo mode.
+
+3. **Run ground-truth evaluation (isolated temp DB, real `data/ap_employee.db` untouched):**
+
+```powershell
+.venv\Scripts\python.exe -m backend.eval_ground_truth
+```
+
+4. **Reset or regenerate the synthetic demo dataset (`seed 42`):**
+
+```powershell
+.venv\Scripts\python.exe -m generator.reset_demo
+```
+
+`generator/reset_demo.py` deletes only explicitly designated demo artifacts/DBs before regenerating the 40 synthetic PDFs, CSVs, and truth files.
+
+### Run with Docker (Backend)
+
+A root [Dockerfile](Dockerfile) (`python:3.12-slim` + `tesseract-ocr`) and [.dockerignore](.dockerignore) are provided:
+
+```bash
+docker build -t ap-ai-employee .
+docker run --rm -p 8000:8000 -e GEMINI_API_KEY="your-key" -e PORT=8000 ap-ai-employee
+```
+
+### Deploy Backend to Render
+
+1. Create a **New Web Service** on Render connected to this GitHub repository.
+2. Select **Docker** runtime (uses the root `Dockerfile`).
+3. Configure environment variables in Render:
+   - `GEMINI_API_KEY`: your Gemini API key (never commit real keys).
+   - `LLM_PROVIDER`: `gemini` (default).
+   - `DATABASE_PATH`: `/tmp/ap_employee.db` (default in `Dockerfile`).
+   - `UPLOAD_DIR`: `/tmp/uploads` (default in `Dockerfile`).
+4. Verify `<render-url>/health` returns `{"status":"ok","database":"connected","vendors_loaded":10}` and `<render-url>/docs` loads.
+5. **Ephemeral Storage & Cold-Start Note:** `/tmp/ap_employee.db` and `/tmp/uploads` reset on service restarts or redeploys. `backend/main.py` automatically seeds master CSVs on startup when the DB is empty, while uploaded invoices/audit history do not persist across restarts without a persistent disk or managed database.
+6. **Security Notice:** Current FastAPI endpoints have **no authentication or authorization checks**. Treat any public Render deployment strictly as an isolated synthetic-data prototype, never upload real vendor/financial documents, and add authentication before any non-demo exposure.
 
 ## 8. Testing
 
-The project uses pytest for unit and integration tests. Tests should cover:
-- Synthetic data consistency and reproducibility.
-- PDF extraction and OCR failure handling.
-- Schema validation and missing/uncertain fields.
-- Vendor, GSTIN-format, duplicate, PO, receipt, price, quantity, bank-change, and arithmetic rules.
-- Decision and approval routing.
-- Review state transitions.
-- API validation, error responses, and audit ordering.
-- UI/API integration where practical.
+The project uses pytest for unit, regression, API, and end-to-end tests:
 
-Run the test suite after the test configuration is added:
-
-```bash
-pytest
+```powershell
+.venv\Scripts\pytest.exe -v
 ```
 
-The exact lint/type-check commands should be added when the team selects and configures those tools.
+Targeted suites cover:
+- Synthetic data generation (`tests/test_data_generation.py`)
+- PDF/OCR extraction, grounding, summaries, and evaluation (`tests/test_invoice_extraction.py`, `tests/test_extract_invoice.py`, `tests/test_summaries.py`, `tests/test_evaluate.py`)
+- Financial rule fixes & policy boundaries (`tests/test_rules_fixes.py`, `tests/test_rules.py`)
+- Processor summary persistence & repeat `/process` (`tests/test_processor_and_repeat_process.py`)
+- FastAPI endpoint contracts (`tests/test_api.py`) and 40-invoice ground-truth E2E flow (`tests/test_end_to_end.py`)
+
+Note: Tests use isolated temporary SQLite databases and upload directories via `tests/conftest.py` and never mutate `data/ap_employee.db`. Local OCR tests require the `tesseract` executable on `PATH` (automatically installed inside the Docker image).
 
 ## 9. Important business-rule limitations
 

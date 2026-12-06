@@ -308,13 +308,13 @@ def process_invoice_endpoint(invoice_id: str):
         existing = _latest_decision(conn, invoice_id)
         if not existing:
             raise _api_error(409, "Invoice has no decision to return.", "INVALID_STATE")
-            return {
+        return {
             "invoice_id": invoice_id,
             "status": row["status"],
             "summary_text": row["summary_text"],
             "email_draft": row["email_draft"],
             **existing,
-        }    
+        }
 
 @app.get("/invoices")
 def list_invoices(

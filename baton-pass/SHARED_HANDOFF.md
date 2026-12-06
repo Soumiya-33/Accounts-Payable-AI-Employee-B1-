@@ -9,13 +9,12 @@
 
 | Role | Workspace | Status | Notes |
 |---|---|---|---|
-| **Person A** | `generator/`, `data/`, `tests/` | **COMPLETE (Verified)** | 40 synthetic PDFs, CSVs, truth files, safety-guarded `reset_demo.py`, 7/7 pytest passing |
-| **Person B** | `extraction/` | **Not Started** | Unblocked; 40 PDFs & truth files ready; OCR testing pending |
-| **Person C** | `backend/` | **Not Started** | Unblocked; CSVs & contracts ready |
-| **Person D** | `ui/`, `n8n/` | **Not Started** | Can begin immediately with `ui/mock_api.py` against `docs/API_CONTRACTS.md` |
+| **Person A** | `generator/`, `data/`, `tests/`, `Dockerfile` | **Release-Prep Complete (Local Tests Verified)** | 40 synthetic PDFs/CSVs/truth; `conftest.py`, `test_rules.py`, `test_rules_fixes.py`, `test_processor_and_repeat_process.py`, `test_api.py`, `test_end_to_end.py` (`142 passed, 1 skipped`); `Dockerfile` + `.dockerignore` added |
+| **Person B** | `extraction/` | **Complete** | PyMuPDF + Tesseract fallback (`400` DPI), Gemini/Groq LLM extraction, grounding, SHA-256 cache, template fallbacks, `accuracy_report.md` |
+| **Person C** | `backend/` | **Complete (Fixes Applied)** | FastAPI + SQLite (8 tables), all 10 rules, routing, payments, audit, review (`APPROVE -> PAID_SCHEDULED`), Task 01 & Task 02 fixes verified |
+| **Person D** | `ui/`, `n8n/` | **UI Complete; Hosting Pending** | Streamlit 4-page UI (`USE_MOCK=False` supported); Render backend + cloud wiring awaiting manual deploy |
 
-- **Active Git Branch:** `a-data`
-- **Person A Handoff Commit Hash:** `0800320db4cf03e9420bd7781777983d073f894b`
+- **Active Git Branch:** `main` (local working tree includes Task 01, Task 02, and release-readiness updates pending commit/push)
 
 ---
 
