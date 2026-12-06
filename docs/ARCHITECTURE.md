@@ -58,12 +58,13 @@ The system enforces strict separation between **document intelligence (AI)**, **
    - Saves cache and returns structured invoice dict. Backend logs `extracted` (`actor="ai"`).
 3. **Deterministic Validation:** `backend/rules.py` runs all 10 rules using `Decimal` arithmetic and SQLite lookups against `vendors`, `purchase_orders`, `receipts`, and prior `invoices`. Logs `rule_checked`.
 4. **Decision, Routing & Scheduling:**
-   - `backend/decision.py` evaluates failed rules: any `reject` severity → `REJECT` (`status="REJECTED"`); else any `flag` severity → `FLAG` (`status="NEEDS_REVIEW"`); else `AUTO_APPROVE` (`status="PAID_SCHEDULED"`).
-   - `backend/routing.py` assigns `approver` by total slab (`null` if `REJECT`).
-   - `backend/payments.py` computes `pay_by` and `recommended_pay_date` (`null` if not `AUTO_APPROVE`, or computed schedule on approval).
-   - Persists to `decisions` and logs `decided` / `routed` / `payment_scheduled` (`actor="system"`).
-5. **AI Explanations (Non-blocking):** If `FLAG` or `REJECT`, backend calls `summarize_case()` and `draft_vendor_email()` wrapped in `try/except` with deterministic template fallbacks, saving `summary_text` and `email_draft` on `invoices`.
-6. **Human Review:** On `NEEDS_REVIEW`, reviewer submits `POST /invoices/{id}/review` (`APPROVE` or `REJECT`). Backend inserts into `reviews`, updates `invoices.status` (preserving original `decisions` row), and logs `reviewed` (`actor="human:<reviewer>"`).
+   - `backend/decision.py` evaluates failed rules: any `REJECT` severity → `REJECT` (`status="REJECTED"`); else any `FLAG` severity → `FLAG` (`status="NEEDS_REVIEW"`); else `AUTO_APPROVE`.
+   - `backend/routing.py` assigns `required_approver` by total slab (`AP_EXECUTIVE` ≤ ₹50,000, `FINANCE_MANAGER` ₹50,000.01–₹200,000, `FINANCE_HEAD` > ₹200,000; `null` if `REJECT`).
+   - **Strict Threshold Gating:** `AUTO_APPROVE` invoices within `AP_EXECUTIVE` authority (≤ ₹50,000) transition to `PROCESSED` and log `payment_scheduled`. `AUTO_APPROVE` invoices requiring `FINANCE_MANAGER` or `FINANCE_HEAD` approval—as well as all `FLAG` invoices—route to `NEEDS_REVIEW` and log `payment_schedule_recommended` (recommended date only) until human approval via `POST /invoices/{id}/review` (`APPROVE` → `PAID_SCHEDULED`, which logs `payment_scheduled`). `REJECT` invoices never enter the payment workflow.
+   - `backend/payments.py` computes `pay_by` and `recommended_pay_date` (`null` if `REJECT`). No actual bank transfer is ever executed.
+   - Persists to `decisions` and logs `invoice_decision_created`, `approval_routed`, and `payment_scheduled` / `payment_schedule_recommended` (`actor="system"`).
+5. **AI Explanations (Non-blocking):** Backend generates `summary_text` (and `email_draft` for non-`AUTO_APPROVE` cases) wrapped in `try/except`, saving results on `invoices`.
+6. **Human Review:** On `NEEDS_REVIEW`, reviewer submits `POST /invoices/{id}/review` (`APPROVE`, `REJECT`, or `REQUEST_CORRECTION`). Backend inserts into `reviews`, updates `invoices.status` (`PAID_SCHEDULED`, `REJECTED`, or `NEEDS_REVIEW`, preserving original `decisions` row), logs `review_recorded` (`actor="human:<reviewer>"`), and logs `payment_scheduled` upon `APPROVE`.
 
 ---
 
@@ -89,7 +90,8 @@ The system enforces strict separation between **document intelligence (AI)**, **
 
 ## 5. Deployment & Resilience Architecture
 
-- **Containerized Backend (`Dockerfile`):** Built on `python:3.12-slim` with `tesseract-ocr` installed so scanned PDF OCR works inside Render's Docker runtime, configured via `ENV DATABASE_PATH=/tmp/ap_employee.db` and `ENV UPLOAD_DIR=/tmp/uploads`, binding `$PORT` (default `8000`).
-- **Cold-Start DB Seeding & Ephemeral Storage:** Render `/tmp` storage resets when containers restart or redeploy. `backend/main.py` lifespan calls `init_db()` and `seed_if_empty()` so `data/vendors.csv`, `data/purchase_orders.csv`, and `data/receipts.csv` reload automatically on startup; uploaded PDFs, decisions, and audit rows require a persistent disk or managed database for durability.
+- **Containerized Backend (`Dockerfile`):** Built on `python:3.12-slim` with `tesseract-ocr` installed so scanned PDF OCR works inside Render's Docker runtime, binding `$PORT` (default `8000`). Defaults (`/tmp/ap_employee.db`, `/tmp/uploads`) support stateless local container runs only.
+- **Persistent Render Deployment (`/var/data`):** For durable persistence on Render, mount a **Persistent Disk** at `/var/data` with **1 single instance** (SQLite cannot be shared across horizontal replicas) and configure `DATABASE_PATH=/var/data/ap_employee.db` and `UPLOAD_DIR=/var/data/uploads`. Ephemeral container `/tmp` storage resets on restarts, idle spin-downs, or redeploys and **does not guarantee persistence**.
+- **Cold-Start DB Seeding:** `backend/main.py` lifespan calls `init_db()` (`CREATE TABLE IF NOT EXISTS`) and `seed_if_empty()`, which loads `data/vendors.csv`, `data/purchase_orders.csv`, and `data/receipts.csv` only when reference tables are empty—preserving existing invoices, decisions, reviews, and audit rows across restarts.
 - **LLM Quota Protection:** Successful extractions are cached under `data/cache/<sha256>.json` (gitignored); summary/email drafting falls back to deterministic templates when `LLMError` or `DISABLE_SUMMARIES=1` occurs.
 - **Local Fallback:** Full stack runs locally (`uvicorn backend.main:app` + `streamlit run ui/app.py`).

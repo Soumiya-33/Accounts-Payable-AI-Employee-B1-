@@ -195,14 +195,17 @@ docker run --rm -p 8000:8000 -e GEMINI_API_KEY="your-key" -e PORT=8000 ap-ai-emp
 
 1. Create a **New Web Service** on Render connected to this GitHub repository.
 2. Select **Docker** runtime (uses the root `Dockerfile`).
-3. Configure environment variables in Render:
+3. **Attach a Render Persistent Disk (required for durable SQLite + PDFs):**
+   - **Mount Path:** `/var/data`
+   - **Instance Count / Scaling:** **1 instance (single worker)** — SQLite is file-based and must not be shared across multiple concurrent instances.
+4. Configure environment variables in Render:
    - `GEMINI_API_KEY`: your Gemini API key (never commit real keys).
    - `LLM_PROVIDER`: `gemini` (default).
-   - `DATABASE_PATH`: `/tmp/ap_employee.db` (default in `Dockerfile`).
-   - `UPLOAD_DIR`: `/tmp/uploads` (default in `Dockerfile`).
-4. Verify `<render-url>/health` returns `{"status":"ok","database":"connected","vendors_loaded":10}` and `<render-url>/docs` loads.
-5. **Ephemeral Storage & Cold-Start Note:** `/tmp/ap_employee.db` and `/tmp/uploads` reset on service restarts or redeploys. `backend/main.py` automatically seeds master CSVs on startup when the DB is empty, while uploaded invoices/audit history do not persist across restarts without a persistent disk or managed database.
-6. **Security Notice:** Current FastAPI endpoints have **no authentication or authorization checks**. Treat any public Render deployment strictly as an isolated synthetic-data prototype, never upload real vendor/financial documents, and add authentication before any non-demo exposure.
+   - `DATABASE_PATH`: `/var/data/ap_employee.db` (persistent SQLite file on the mounted disk).
+   - `UPLOAD_DIR`: `/var/data/uploads` (persistent uploaded PDFs on the mounted disk).
+5. Verify `<render-url>/health` returns `{"status":"ok","database":"connected","vendors_loaded":10}` and `<render-url>/docs` loads.
+6. **Persistence Warning (Ephemeral vs Persistent Storage):** The `Dockerfile` defaults (`DATABASE_PATH=/tmp/ap_employee.db`, `UPLOAD_DIR=/tmp/uploads`) are intended for stateless local container runs only. Persistence is **not guaranteed** on ephemeral `/tmp` storage—container restarts, idle spin-downs, or redeploys wipe `/tmp`, causing `backend/main.py` to reinitialize an empty database with the 10 seeded vendors while prior invoices disappear. Use `/var/data/...` on a mounted Render Persistent Disk (single instance) or migrate to an external managed database for durable state.
+7. **Security Notice:** Current FastAPI endpoints have **no authentication or authorization checks**. In particular, `POST /invoices/{id}/review` accepts an unauthenticated, caller-supplied `reviewer` string with no identity verification or role enforcement, making the current approval endpoint suitable **only for a synthetic demonstration**. Never upload real vendor or financial documents, and add authentication and role-based access control before any non-demo exposure.
 
 ## 8. Testing
 

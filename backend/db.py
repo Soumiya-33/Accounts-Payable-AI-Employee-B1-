@@ -4,13 +4,24 @@ import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+from dotenv import load_dotenv
 
-DATABASE_PATH = Path(
-    os.getenv(
-        "DATABASE_PATH",
-        str(BASE_DIR / "data" / "ap_employee.db")
-    )
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def resolve_storage_path(env_var: str, default_path: Path) -> Path:
+    """Resolve a configured storage path relative to BASE_DIR when not absolute."""
+    raw = (os.getenv(env_var) or "").strip()
+    if not raw:
+        return default_path
+    candidate = Path(raw)
+    return candidate if candidate.is_absolute() else BASE_DIR / candidate
+
+
+DATABASE_PATH = resolve_storage_path(
+    "DATABASE_PATH",
+    BASE_DIR / "data" / "ap_employee.db",
 )
 
 SCHEMA = """
@@ -189,11 +200,12 @@ def get_connection():
         exist_ok=True
     )
 
-    conn = sqlite3.connect(DATABASE_PATH)
+    conn = sqlite3.connect(DATABASE_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
 
-    # Enable foreign-key checking for this connection.
+    # Enable foreign-key checking and lock wait timeout for this connection.
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
 
     return conn
 

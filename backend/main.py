@@ -8,8 +8,9 @@ from backend.rules import find_vendor
 import logging
 from contextlib import asynccontextmanager
 
-from backend.db import get_db, BASE_DIR, init_db
+from backend.db import get_db, BASE_DIR, init_db, resolve_storage_path
 from backend.load_data import seed_if_empty
+from backend.routing import FINANCE_HEAD, FINANCE_MANAGER
 
 import math
 from typing import Literal, Optional
@@ -67,7 +68,7 @@ async def http_exception_handler(request, exc):
         content=error_body
     )
 
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "backend" / "uploads")))
+UPLOAD_DIR = resolve_storage_path("UPLOAD_DIR", BASE_DIR / "backend" / "uploads")
 
 
 MAX_UPLOAD_SIZE = int(
@@ -468,6 +469,10 @@ def review_invoice(invoice_id: str, body: ReviewBody):
                 409, "Only invoices in NEEDS_REVIEW can be reviewed.", "INVALID_STATE"
             )
 
+        decision = _latest_decision(conn, invoice_id)
+        required_approver = decision["required_approver"] if decision else None
+        schedule = decision["payment_schedule"] if decision else None
+
         # The WHERE guard makes concurrent reviews safe: only one can win.
         updated = conn.execute(
             "UPDATE invoices SET status = ? WHERE invoice_id = ? AND status = 'NEEDS_REVIEW'",
@@ -493,8 +498,23 @@ def review_invoice(invoice_id: str, body: ReviewBody):
                 "comment": body.comment,
                 "previous_status": "NEEDS_REVIEW",
                 "new_status": new_status,
+                "required_approver": required_approver,
             },
         )
+
+        # Schedule payment only after required human approval is recorded.
+        if body.outcome == "APPROVE" and schedule is not None:
+            log_event(
+                conn,
+                invoice_id,
+                "payment_scheduled",
+                "system",
+                {
+                    **schedule,
+                    "approved_by": reviewer,
+                    "required_approver": required_approver,
+                },
+            )
 
     # The original automated decision in `decisions` is never modified.
     return {
@@ -568,19 +588,30 @@ def send_email(invoice_id: str, body: EmailBody):
         status = row["status"]
         decision = _latest_decision(conn, invoice_id)
         schedule = decision["payment_schedule"] if decision else None
+        required_approver = decision["required_approver"] if decision else None
+        elevated_required = required_approver in (FINANCE_MANAGER, FINANCE_HEAD)
+        approved_for_payment = (
+            status == "PAID_SCHEDULED"
+            or (status == "PROCESSED" and not elevated_required)
+        )
         ref = row["invoice_number"] or invoice_id
 
         if body.email_type == "APPROVAL_NOTIFICATION":
-            valid = status in ("PROCESSED", "PAID_SCHEDULED")
-            subject = f"Invoice {ref} approved"
-            text = f"Invoice {ref} has been approved for payment processing."
+            valid = approved_for_payment or status == "NEEDS_REVIEW"
+            if status == "NEEDS_REVIEW":
+                approver_label = required_approver or "human reviewer"
+                subject = f"Approval required for invoice {ref}"
+                text = f"Invoice {ref} requires approval from {approver_label}."
+            else:
+                subject = f"Invoice {ref} approved"
+                text = f"Invoice {ref} has been approved for payment processing."
         elif body.email_type == "CORRECTION_REQUEST":
             valid = status == "NEEDS_REVIEW"
             subject = f"Correction needed for invoice {ref}"
             text = f"Invoice {ref} needs correction or clarification before it can be approved."
         else:  # PAYMENT_SCHEDULED
             pay_date = schedule.get("recommended_pay_date") if schedule else None
-            valid = status in ("PROCESSED", "PAID_SCHEDULED") and bool(pay_date)
+            valid = approved_for_payment and bool(pay_date)
             subject = f"Payment scheduled for invoice {ref}"
             text = f"Payment for invoice {ref} is planned for {pay_date}."
 

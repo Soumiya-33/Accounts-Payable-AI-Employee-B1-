@@ -104,6 +104,7 @@ Runs extraction and deterministic validation for an uploaded invoice.
 
 Behavior:
 - Process only an invoice in `UPLOADED` or `PROCESSING_FAILED` state.
+- **Approval-tier gating:** `AUTO_APPROVE` invoices within AP Executive authority (`<= 50,000.00`) transition to `PROCESSED` and log `payment_scheduled`. `AUTO_APPROVE` invoices requiring `FINANCE_MANAGER` (`50,000.01`–`200,000.00`) or `FINANCE_HEAD` (`> 200,000.00`) authorization—as well as all `FLAG` invoices—route to `NEEDS_REVIEW` and log `payment_schedule_recommended` (recommended date only) until human approval via `POST /invoices/{invoice_id}/review` (`APPROVE` -> `PAID_SCHEDULED`). `REJECT` invoices move to `REJECTED` with `payment_schedule: null` and never enter payment scheduling.
 - A repeated request for an already processed invoice must not silently create duplicate decisions or duplicate audit events. Return the existing result or `409`, and use one consistent documented behavior. Recommended: return the existing result with `200` when no explicit reprocess option is supplied.
 - Explicit reprocessing, if later required, must be a separate documented operation and must preserve prior decisions/audit history.
 - On extraction/provider/schema failure, do not fabricate fields. Persist an explicit failure/low-confidence result and route the invoice to `NEEDS_REVIEW` or `PROCESSING_FAILED` according to the agreed implementation. Do not mark it `AUTO_APPROVE`.
@@ -305,6 +306,8 @@ Behavior:
 - Append an `email_sent_simulated` audit event.
 - Do not claim that a real email was sent.
 - Return `404` for an unknown invoice and `409` when the requested email action is invalid for the invoice's state.
+- `APPROVAL_NOTIFICATION` is allowed when an invoice is in `NEEDS_REVIEW` (awaiting human approval) or already approved (`PAID_SCHEDULED`, or `PROCESSED` within `AP_EXECUTIVE` limits), and blocked (`409`) on `REJECTED` or incomplete states.
+- `PAYMENT_SCHEDULED` is blocked (`409`) while an invoice is in `NEEDS_REVIEW` (including `AUTO_APPROVE` invoices requiring `FINANCE_MANAGER` or `FINANCE_HEAD` sign-off) or `REJECTED`, and allowed only once approved (`PAID_SCHEDULED`, or `PROCESSED` within `AP_EXECUTIVE` limits).
 
 ## 11. Demo reset
 

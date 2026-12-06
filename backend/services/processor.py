@@ -4,8 +4,8 @@ logger = logging.getLogger("ap_backend")
 import json
 from datetime import datetime, timezone
 
-from backend.rules import run_rules,find_vendor
-from backend.routing import route_approver
+from backend.rules import run_rules, find_vendor
+from backend.routing import AP_EXECUTIVE, FINANCE_HEAD, FINANCE_MANAGER, route_approver
 from backend.payments import build_payment_schedule
 from backend.decision import decide
 from backend.audit import log_event
@@ -136,19 +136,32 @@ def _process_invoice(conn, payload):
 
     decision = outcome["decision"]
 
-    if decision == "AUTO_APPROVE":
-        status = "PROCESSED"
-    elif decision == "FLAG":
-        status = "NEEDS_REVIEW"
-    else:
-        status = "REJECTED"
-
     timestamp = current_timestamp()
 
     vendor = find_vendor(conn, invoice)
     is_msme = bool(vendor["is_msme"]) if vendor else False
 
     required_approver = route_approver(invoice.get("total"), decision)
+
+    # Option A: Strict threshold gating. Invoices requiring Finance Manager or
+    # Finance Head authorization—or any FLAG invoice—must wait in NEEDS_REVIEW
+    # before payment can be scheduled.
+    requires_human_approval = (
+        decision == "FLAG"
+        or (
+            decision == "AUTO_APPROVE"
+            and required_approver in (FINANCE_MANAGER, FINANCE_HEAD)
+        )
+    )
+
+    if decision == "REJECT":
+        status = "REJECTED"
+    elif requires_human_approval:
+        status = "NEEDS_REVIEW"
+    elif decision == "AUTO_APPROVE" and required_approver == AP_EXECUTIVE:
+        status = "PROCESSED"
+    else:
+        status = "NEEDS_REVIEW"
 
     payment_schedule = None
     if decision != "REJECT":
@@ -220,10 +233,15 @@ def _process_invoice(conn, payload):
             )
 
         if payment_schedule:
+            event_type = (
+                "payment_schedule_recommended"
+                if requires_human_approval
+                else "payment_scheduled"
+            )
             log_event(
                 conn,
                 invoice_id,
-                "payment_scheduled",
+                event_type,
                 "system",
                 payment_schedule
             )
